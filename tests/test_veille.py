@@ -109,3 +109,15 @@ def test_page_statique(tmp_path, monkeypatch):
     b = go(False)  # toutes les sources en panne : l'historique est conservé
     assert b["total"] == 8 and len(b["erreurs"]) == 4 and statique.ARCHIVE.read_text() == avant
     assert (tmp_path / "s.html").read_text().count("</script>") == 2
+
+
+def test_rapports_coherents():
+    import json
+    from app.classement import TAXONOMIE
+    themes = {t for a in TAXONOMIE.values() for t in a["themes"]}
+    for r in json.loads(base.RAPPORTS.read_text("utf-8")):
+        n = len(r["sources"])
+        assert r["theme"] in themes and len(r["solutions"]) == 3
+        assert all(1 <= c["s"] <= n for c in r["chiffres"])  # chaque chiffre a sa source
+        assert all(s["u"].startswith("https://") for s in r["sources"])
+        assert all(s["effort"] in (1, 2, 3) and s["effet"] in (1, 2, 3) for s in r["solutions"])

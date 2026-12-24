@@ -107,8 +107,12 @@ def lire(c, jours: int | None = None, q: str = "", limite: int = 1500) -> list[d
              "indices": json.loads(r["indices"] or "[]")} for r in lignes]
 
 
+RAPPORTS = Path(__file__).parent.parent / "donnees" / "rapports.json"
+
+
 def etat(c, **filtres) -> dict:
-    return {"articles": lire(c, **filtres), "taxonomie": TAXONOMIE,
+    return {"rapports": json.loads(RAPPORTS.read_text("utf-8")) if RAPPORTS.exists() else [],
+            "articles": lire(c, **filtres), "taxonomie": TAXONOMIE,
             "sources": [dict(r) for r in c.execute(
                 """SELECT s.id,s.nom,s.type,s.url,s.famille,s.actif,s.note,s.releve,s.erreur,count(a.id) total
                    FROM sources s LEFT JOIN articles a ON a.source=s.id GROUP BY s.id ORDER BY s.famille,s.nom""")]}

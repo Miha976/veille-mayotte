@@ -36,6 +36,14 @@ Après avoir modifié la taxonomie, redémarrer puis utiliser « Réappliquer la
 Dans la taxonomie, `migrat*` reconnaît tous les mots qui commencent ainsi ; sans étoile, le mot entier
 (et son pluriel simple) est exigé. Les accents sont ignorés.
 
+## Rapports
+
+L'onglet Rapports génère un document par thème : chiffres sourcés, schéma des causes, pistes numériques,
+documents collectés et observations personnelles. Export en PDF, en Markdown ou en consigne pour une IA.
+Les analyses rédigées sont dans `donnees/rapports.json` (11 thèmes sur 30) ; un test vérifie que chaque
+chiffre renvoie à une source. Les autres thèmes affichent seulement les documents collectés.
+Chaque rapport a son lien, par exemple `#rapport-eau`.
+
 ## Réglages (variables d'environnement)
 
 | Variable | Défaut | Rôle |
