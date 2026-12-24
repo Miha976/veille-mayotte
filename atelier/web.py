@@ -1,13 +1,15 @@
 """Lecture prudente d'adresses données par les utilisateurs."""
+import io
 import ipaddress
 import re
 import socket
 from urllib.parse import urljoin, urlsplit
 
 import httpx
+from pypdf import PdfReader
 
 from app.base import url_canonique
-from app.collecte import ENTETES, lire_flux, texte
+from app.collecte import ENTETES, lire_flux, lire_page, robots_permet, texte
 
 MAXI = 3_000_000
 
@@ -29,7 +31,7 @@ def verifier_hote(url: str):
         raise Illisible("Cette adresse n'est pas accessible.")
 
 
-def telecharger(url: str, client: httpx.Client | None = None) -> tuple[str, bytes]:
+def telecharger(url: str, client: httpx.Client | None = None, maxi: int = MAXI) -> tuple[str, bytes]:
     propre = client or httpx.Client(headers=ENTETES, timeout=15)
     try:
         for _ in range(5):
@@ -43,8 +45,8 @@ def telecharger(url: str, client: httpx.Client | None = None) -> tuple[str, byte
                 corps = b""
                 for bout in r.iter_bytes():
                     corps += bout
-                    if len(corps) > MAXI:
-                        raise Illisible("Cette page est trop lourde pour être lue.")
+                    if len(corps) > maxi:
+                        raise Illisible("Ce document est trop lourd pour être lu.")
                 return url, corps
         raise Illisible("Ce lien renvoie sans cesse vers une autre page.")
     except httpx.HTTPError:
@@ -52,6 +54,39 @@ def telecharger(url: str, client: httpx.Client | None = None) -> tuple[str, byte
     finally:
         if client is None:
             propre.close()
+
+
+def lire_actualites(url: str) -> list[dict]:
+    """Page d'actualités sans flux, lue seulement si le site l'autorise aux robots."""
+    p = urlsplit(url)
+    try:
+        robots = telecharger(f"{p.scheme}://{p.netloc}/robots.txt")[1].decode("utf-8", "replace")
+    except Illisible:
+        robots = ""
+    if not robots_permet(robots, url):
+        raise Illisible("Ce site demande aux robots de ne pas lire cette page.")
+    finale, corps = telecharger(url)
+    try:
+        return lire_page(corps, finale)
+    except ValueError as e:
+        raise Illisible(str(e) + ".")
+
+
+def texte_pdf(url: str) -> str:
+    """Texte d'une étude en accès libre : le début et la fin si elle est longue."""
+    corps = telecharger(url, maxi=25_000_000)[1]
+    if not corps.startswith(b"%PDF"):
+        raise Illisible("Le texte complet de cette étude n'est pas disponible.")
+    try:
+        pages = PdfReader(io.BytesIO(corps)).pages
+        choix = list(range(len(pages))) if len(pages) <= 40 else [*range(25), *range(len(pages) - 15, len(pages))]
+        t = "\n".join(pages[i].extract_text() or "" for i in choix)
+    except Exception:  # pypdf lève des erreurs très variées sur les fichiers abîmés
+        raise Illisible("Ce PDF est abîmé ou protégé, je n'arrive pas à le lire.")
+    t = re.sub(r"[ \t]+", " ", t).strip()
+    if len(t) < 800:
+        raise Illisible("Ce PDF contient des images de pages, pas du texte. Il faut le lire directement.")
+    return t if len(t) <= 70_000 else t[:50_000] + "\n[…]\n" + t[-20_000:]
 
 
 def _meta(page: str, *noms: str) -> str:
@@ -87,6 +122,12 @@ def analyser(url: str, client=None) -> dict:
                 break
     date = _meta(page, "article:published_time", "date", "citation_publication_date")
     d = re.match(r"(\d{4})[-/](\d\d)[-/](\d\d)", date)
-    return {"genre": "article", "url": url_canonique(finale), "titre": _meta(page, "og:title") or texte(m[1] if m else "", 300),
+    liste = 0
+    if not flux:
+        try:
+            liste = len(lire_page(corps, finale))
+        except ValueError:
+            pass
+    return {"genre": "article", "liste": liste if liste >= 5 else 0, "url": url_canonique(finale), "titre": _meta(page, "og:title") or texte(m[1] if m else "", 300),
             "resume": _meta(page, "og:description", "description"), "site": _meta(page, "og:site_name") or urlsplit(finale).hostname,
             "date": "-".join(d.groups()) if d else "", "flux": flux}

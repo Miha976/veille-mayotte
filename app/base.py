@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS articles(
   categories TEXT DEFAULT '', auteurs TEXT DEFAULT '', date TEXT, ajoute TEXT NOT NULL,
   source TEXT NOT NULL REFERENCES sources(id), axe TEXT, theme TEXT, secondaires TEXT, indices TEXT,
   confiance REAL, corrige INTEGER DEFAULT 0, dossier INTEGER, favori INTEGER DEFAULT 0,
-  lu INTEGER DEFAULT 0, note TEXT DEFAULT '', recherche TEXT);
+  lu INTEGER DEFAULT 0, note TEXT DEFAULT '', recherche TEXT, nature TEXT DEFAULT '', fichier TEXT DEFAULT '');
 CREATE INDEX IF NOT EXISTS i_date ON articles(date);
 """
 
@@ -44,6 +44,9 @@ def connexion():
 def initialiser():
     with connexion() as c:
         c.executescript(SCHEMA)
+        presentes = {r[1] for r in c.execute("PRAGMA table_info(articles)")}
+        for nom in {"nature", "fichier"} - presentes:  # base créée par une version précédente
+            c.execute(f"ALTER TABLE articles ADD COLUMN {nom} TEXT DEFAULT ''")
         for s in json.loads((Path(__file__).parent / "sources.json").read_text("utf-8")):
             c.execute("""INSERT OR IGNORE INTO sources(id,nom,type,url,famille,local,actif,note)
                          VALUES(:id,:nom,:type,:url,:famille,:local,:actif,:note)""", s)
@@ -69,10 +72,10 @@ def inserer(c, source: str, a: dict) -> bool:
     k = classer(a["titre"], a.get("resume", ""), a.get("categories", ""))
     cur = c.execute(
         """INSERT OR IGNORE INTO articles(url,titre,resume,categories,auteurs,date,ajoute,source,
-           axe,theme,secondaires,indices,confiance,recherche) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+           axe,theme,secondaires,indices,confiance,recherche,nature,fichier) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (url, a["titre"], a.get("resume", ""), a.get("categories", ""), a.get("auteurs", ""), a.get("date"),
          maintenant(), source, k["axe"], k["theme"], json.dumps(k["secondaires"]), json.dumps(k["indices"]),
-         k["confiance"], plier(" ".join([a["titre"], a.get("resume", ""), a.get("categories", ""), a.get("auteurs", "")]))))
+         k["confiance"], plier(" ".join([a["titre"], a.get("resume", ""), a.get("categories", ""), a.get("auteurs", "")])), a.get("nature", ""), a.get("fichier", "")))
     return cur.rowcount == 1
 
 
@@ -101,7 +104,7 @@ def lire(c, jours: int | None = None, q: str = "", limite: int = 1500) -> list[d
         ou.append("instr(recherche || ' ' || lower(note), ?)>0")
         p.append(mot)
     lignes = c.execute(f"""SELECT id,url,titre,resume,categories,auteurs,date,source,axe,theme,secondaires,indices,
-        confiance,corrige,dossier,favori,lu,note FROM articles WHERE {' AND '.join(ou)}
+        confiance,corrige,dossier,favori,lu,note,nature,fichier FROM articles WHERE {' AND '.join(ou)}
         ORDER BY date IS NULL, date DESC LIMIT ?""", (*p, limite)).fetchall()
     return [{**dict(r), "secondaires": json.loads(r["secondaires"] or "[]"),
              "indices": json.loads(r["indices"] or "[]")} for r in lignes]

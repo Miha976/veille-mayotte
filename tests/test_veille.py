@@ -109,7 +109,7 @@ def test_page_statique(tmp_path, monkeypatch):
     avant = statique.ARCHIVE.read_text()
     assert "k.fr/1" in avant and "insee.fr" not in avant
     b = go(False)  # toutes les sources en panne : l'historique est conservé
-    assert b["total"] == 8 and len(b["erreurs"]) == 5 and statique.ARCHIVE.read_text() == avant
+    assert b["total"] == 8 and len(b["erreurs"]) == 6 and statique.ARCHIVE.read_text() == avant
     assert (tmp_path / "s.html").read_text().count("</script>") == 2
 
 
@@ -145,3 +145,26 @@ def test_historique_hal(tmp_path, monkeypatch):
     e, souci = statique.etudes_completes(hal(1200))
     assert souci is None and len(e) == 1199 and demandes == [0, 500, 1000] and e[0]["date"].startswith("1998")
     assert statique.etudes_completes(hal(1200)) == ([], None)  # pas de relecture avant une semaine
+
+
+def test_hal_natures_mots_cles_et_pertinence():
+    doc = lambda **k: {"uri_s": "https://hal.science/1", "producedDate_s": "2020", **k}
+    r = collecte.lire_hal({"response": {"docs": [
+        doc(title_s=["Mayotte vue du ciel"], docType_s="IMG"),
+        doc(title_s=["Un titre général"], keyword_s=["eau", "Mayotte"], docType_s="THESE", fileMain_s="https://hal.science/1/f.pdf"),
+        doc(title_s=["Outre-mer"], abstract_s=["Une seule mention de Mayotte."], docType_s="ART"),
+        doc(title_s=["Outre-mer"], abstract_s=["x " * 400 + "À Mayotte, puis encore à Mayotte."], docType_s="ART")]}})
+    assert [a["nature"] for a in r] == ["Thèse", "Article"]
+    assert r[0]["resume"] == "Mots-clés : eau, Mayotte" and r[0]["fichier"].endswith("f.pdf")
+
+
+def test_page_sans_flux():
+    page = """<header><a href="/menu">Un lien de menu suffisamment long</a></header><ul>
+      <li><a href="/a?x=1&amp;y=2"><h3>Première actualité importante</h3></a><p>07/03/2025</p></li>
+      <li><a href="/b">Deuxième actualité importante</a></li>
+      <li><a href="https://ailleurs.fr/c">Un site extérieur à ne pas suivre</a></li><li><a href="/d">Court</a></li></ul>"""
+    r = collecte.lire_page(page.encode(), "https://s.fr/liste")
+    assert [(a["url"], (a["date"] or "")[:10]) for a in r] == [("https://s.fr/a?x=1&y=2", "2025-03-07"), ("https://s.fr/b", "")]
+    dates_avant = '<p>01/02/2026</p><a href="/a">Première actualité importante</a><p>03/02/2026</p><a href="/b">Deuxième actualité importante</a>'
+    assert [a["date"][:10] for a in collecte.lire_page(dates_avant.encode(), "https://s.fr/liste")] == ["2026-02-01", "2026-02-03"]
+    assert not collecte.robots_permet("User-agent: *\nDisallow: /liste", "https://s.fr/liste")

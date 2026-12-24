@@ -20,7 +20,8 @@ ARCHIVE = RACINE / "donnees" / "archive.json"
 DOCUMENTS = RACINE / "donnees" / "documents.json"
 SUIVI_HAL = RACINE / "donnees" / "hal.json"
 HAL_JOURS = 7
-CHAMPS = ("source", "url", "titre", "resume", "categories", "auteurs", "date")
+HAL_VERSION = 2  # à augmenter quand la question posée à HAL ou les champs gardés changent
+CHAMPS = ("source", "url", "titre", "resume", "categories", "auteurs", "date", "nature", "fichier")
 GARDER_JOURS = 365
 
 
@@ -42,14 +43,14 @@ def etudes_completes(client=None) -> tuple[list[dict], str | None]:
     from . import collecte
     suivi = json.loads(SUIVI_HAL.read_text("utf-8")) if SUIVI_HAL.exists() else {}
     maintenant = datetime.now(timezone.utc)
-    if suivi and maintenant - datetime.fromisoformat(suivi["complet_le"]) < timedelta(days=HAL_JOURS):
+    if suivi.get("version") == HAL_VERSION and maintenant - datetime.fromisoformat(suivi["complet_le"]) < timedelta(days=HAL_JOURS):
         return [], None
     try:
         etudes, total = asyncio.run(collecte.hal_complet(client() if client else None, 0 if client else 1))
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         return [], f"Lecture complète impossible ({type(e).__name__}), nouvel essai au prochain relevé"
     SUIVI_HAL.parent.mkdir(exist_ok=True)
-    SUIVI_HAL.write_text(json.dumps({"complet_le": maintenant.isoformat(timespec="seconds"), "trouvees": total, "gardees": len(etudes)}) + "\n", "utf-8")
+    SUIVI_HAL.write_text(json.dumps({"complet_le": maintenant.isoformat(timespec="seconds"), "trouvees": total, "gardees": len(etudes), "version": HAL_VERSION}) + "\n", "utf-8")
     return etudes, None
 
 
@@ -58,15 +59,17 @@ def generer(client=None, sortie: Path = RACINE / "site" / "index.html", client_h
     with tempfile.TemporaryDirectory() as tmp:
         base.CHEMIN = Path(tmp) / "statique.db"
         base.initialiser()
+        etudes, souci = etudes_completes(client_hal)
         with base.connexion() as c:
             connues = {r["id"] for r in c.execute("SELECT id FROM sources")}
             documents = {d["url"] for d in charger(DOCUMENTS)}
             for a in charger(DOCUMENTS) + charger(ARCHIVE):
-                if a["source"] in connues:
+                # Une relecture complète remplace les anciennes fiches HAL : corrections et retraits compris.
+                if a["source"] in connues and not (etudes and a["source"] == "hal"):
                     base.inserer(c, a["source"], a)
-        etudes, souci = etudes_completes(client_hal)
+        avant = {a["url"] for a in charger(ARCHIVE)}
         with base.connexion() as c:
-            ajoutees = sum(base.inserer(c, "hal", a) for a in etudes)
+            ajoutees = sum(base.inserer(c, "hal", a) and a["url"] not in avant for a in etudes)
         bilan = asyncio.run(collecte.relever_tout(client))
         bilan["nouveaux"] += ajoutees
         if souci:
@@ -77,7 +80,7 @@ def generer(client=None, sortie: Path = RACINE / "site" / "index.html", client_h
         donnees["releve"], donnees["mode"] = base.maintenant(), "site"
     # Les publications scientifiques anciennes restent ; la presse est gardée un an.
     limite = (datetime.now(timezone.utc) - timedelta(days=GARDER_JOURS)).isoformat()
-    garder = [{k: a[k] for k in CHAMPS} for a in tout if a["url"] not in documents
+    garder = [{k: a[k] for k in CHAMPS if a[k] or k not in ("nature", "fichier")} for a in tout if a["url"] not in documents
               and (a["source"] == "hal" or not a["date"] or a["date"] >= limite)]
     garder.sort(key=lambda a: (a["date"] or "", a["url"]))
     ARCHIVE.parent.mkdir(exist_ok=True)

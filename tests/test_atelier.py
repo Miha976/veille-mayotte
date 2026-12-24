@@ -42,7 +42,7 @@ def lignes(r):
 def test_acces_ferme(client):
     routes = [(m, r.path.replace("{genre}", "document").replace("{ident}", "x")) for r in serveur.app.routes if getattr(r, "methods", None)
               for m in r.methods - {"HEAD"} if r.path.startswith("/api/") and r.path not in ("/api/service", "/api/entrer", "/api/sortir", "/api/programme")]
-    assert len(routes) == 13
+    assert len(routes) == 16
     for m, p in routes:
         assert client.request(m, p, json={}).status_code == 401, (m, p)
     client.cookies.set("atelier", "99999999999.faux")
@@ -154,24 +154,27 @@ def test_releve_automatique(dedans, monkeypatch):
         vus.append(url)
         if "mayottehebdo" in url:
             raise web.Illisible("Le site ne répond pas pour le moment.")
+        if "ars.sante" in url:
+            return url, b"User-agent: *\nDisallow: /admin" if url.endswith("robots.txt") else b'<nav><a href="/x">Un lien de navigation assez long</a></nav><a href="/eau-robinet"><h3>Eau du robinet : nouvelles consignes</h3></a><span>07/12/2026</span>'
         return url, hal if "archives-ouvertes" in url else rss(url.split("/")[2])
     monkeypatch.setattr(web, "telecharger", faux)
     monkeypatch.setattr(corpus, "publics", lambda: [{"id": corpus.cle("https://j.yt/eau"), "url": "https://j.yt/eau", "titre": "Connu", "resume": "", "date": None, "source": "JDM", "theme": None, "sur": False}])
-    assert dedans.post("/api/relever").json() == {"nouveaux": 3, "fait": True}
+    assert dedans.post("/api/relever").json() == {"nouveaux": 4, "fait": True}
     t = dedans.get("/api/tout").json()
-    assert len(vus) == 4 and list(t["releve"]["erreurs"]) == ["Mayotte Hebdo"] and len(t["articles"]) == 4
+    assert len(vus) == 6 and list(t["releve"]["erreurs"]) == ["Mayotte Hebdo"] and len(t["articles"]) == 5
+    assert next(a for a in t["articles"] if "robinet" in a["titre"])["date"].startswith("2026-12-07")
     assert next(a for a in t["articles"] if "lagon" in a["titre"])["date"].startswith("2020-01-01")
     # Trop tôt : personne ne relance, ni l'ouverture, ni la tâche programmée, ni le bouton.
     for appel in (lambda: dedans.post("/api/relever"), lambda: dedans.get("/api/programme"), lambda: dedans.post("/api/relever?force=true")):
-        assert appel().status_code == 200 and len(vus) == 4
+        assert appel().status_code == 200 and len(vus) == 6
     # Trois heures plus tard, la tâche programmée passe, sans doublon, et un article supprimé ne revient pas.
     ident = corpus.cle("https://hal.science/hal-9")
     dedans.put(f"/api/article/{ident}/etat", json={"supprime": True})
     with stockage.connexion() as sql:
         sql("UPDATE objets SET maj=? WHERE genre='etat'", ("2020-01-01T00:00:00.000000+00:00",))
     dedans.cookies.clear()
-    assert dedans.get("/api/programme").json() == {"ok": True} and len(vus) == 8
-    assert len(corpus.tous()) == 3
+    assert dedans.get("/api/programme").json() == {"ok": True} and len(vus) == 12
+    assert len(corpus.tous()) == 4
     monkeypatch.setenv("CRON_SECRET", "secret-de-test")
     assert dedans.get("/api/programme").status_code == 401
     assert dedans.get("/api/programme", headers={"authorization": "Bearer secret-de-test"}).status_code == 200
@@ -186,3 +189,45 @@ def test_liste_allegee_et_dossier_equilibre(dedans, monkeypatch):
     monkeypatch.setattr(corpus, "publics", lambda: [art(i, "HAL") for i in range(50)] + [art(i, "Kwezi") for i in range(3)])
     d = corpus.dossier("eau potable", limite=18)
     assert d.count("/Kwezi") == 3 and d.count("/HAL") == 15
+
+
+def test_temoignages(dedans, monkeypatch):
+    bon = {"texte": "On remplit les bidons à cinq heures du matin, l'eau ne revient que le soir.", "commune": "Sada", "qui": "Parent", "mois": "2026-12", "accord": True}
+    assert dedans.post("/api/temoignages", json={**bon, "accord": False}).status_code == 422
+    for fuite in ("Appelez le 06 39 12 34 56 pour l'eau", "Écrire à a.b@exemple.fr pour l'eau", "Mme Abdou n'a plus d'eau du tout", "Je m'appelle Zaïna et je manque d'eau"):
+        assert "Enlève-le" in dedans.post("/api/temoignages", json={**bon, "texte": fuite}).json()["detail"], fuite
+    r = dedans.post("/api/temoignages", json=bon).json()
+    assert r["theme"] == "eau"
+    d = corpus.dossier("problèmes d'eau")
+    assert "Témoignage recueilli à Sada, décembre 2026, Parent" in d
+    dedans.put(f"/api/temoignage/{r['id']}/etat", json={"supprime": True})
+    assert "Sada, décembre" not in corpus.dossier("problèmes d'eau")
+    assert dedans.delete(f"/api/temoignages/{r['id']}").status_code == 200
+    assert dedans.get("/api/corbeille").json() == [] and dedans.delete(f"/api/temoignages/{r['id']}").status_code == 404
+
+
+def test_lecture_etude(dedans, monkeypatch):
+    monkeypatch.setattr(corpus, "publics", lambda: [{"id": "e1", "url": "https://hal.science/1", "titre": "Étude", "resume": "", "date": "2012-01-01", "source": "HAL", "theme": "eau", "sur": True, "nature": "Thèse", "fichier": "https://hal.science/1/f.pdf"},
+                                                    {"id": "e2", "url": "https://hal.science/2", "titre": "Sans texte", "resume": "", "date": None, "source": "HAL", "theme": None, "sur": False}])
+    monkeypatch.setattr(web, "telecharger", lambda u, c=None, maxi=0: (u, b"<html>pas un pdf"))
+    assert dedans.post("/api/ia", json={"action": "etude", "article": "e1"}).status_code == 422
+    assert dedans.post("/api/ia", json={"action": "etude", "article": "e2"}).status_code == 422
+    monkeypatch.setattr(web, "texte_pdf", lambda u: "Texte intégral de l'étude")
+    monkeypatch.setattr(ia, "flux", faux_flux("L'eau manque surtout en saison sèche.\n\n## Ce qu'ils ont étudié\n\nLe réseau."))
+    assert lignes(dedans.post("/api/ia", json={"action": "etude", "article": "e1"}))[-1]["fin"]["article"] == "e1"
+    a = next(x for x in dedans.get("/api/tout").json()["articles"] if x["id"] == "e1")
+    assert a["resume"] == "Lu par l'IA : L'eau manque surtout en saison sèche." and a["lu_ia"] and a["pdf"]
+    assert "Le réseau" in dedans.get("/api/lectures/e1").json()["texte"]
+
+
+def test_pdf_illisible(monkeypatch):
+    import io
+    from pypdf import PdfWriter
+    w = PdfWriter()
+    w.add_blank_page(200, 200)
+    b = io.BytesIO()
+    w.write(b)
+    for corps, mot in ((b.getvalue(), "images de pages"), (b"%PDF-1.4 casse", "abîmé"), (b"<html>", "pas disponible")):
+        monkeypatch.setattr(web, "telecharger", lambda u, maxi=0: (u, corps))
+        with pytest.raises(web.Illisible, match=mot):
+            web.texte_pdf("https://hal.science/x.pdf")

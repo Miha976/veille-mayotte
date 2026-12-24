@@ -2,7 +2,7 @@
 name = "veille-mayotte"
 version = "1.0.0"
 requires-python = ">=3.12"
-dependencies = ["fastapi>=0.115", "httpx>=0.27", "feedparser>=6.0.11", "psycopg[binary]>=3.2"]
+dependencies = ["fastapi>=0.115", "httpx>=0.27", "feedparser>=6.0.11", "psycopg[binary]>=3.2", "pypdf>=5"]
 
 [tool.vercel]
 entrypoint = "atelier.serveur:app"

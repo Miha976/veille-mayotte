@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date as Jour, datetime, timedelta, timezone
@@ -15,13 +16,14 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.base import url_canonique
+from app.classement import classer
 from app.collecte import lire_flux, lire_hal
 
 from . import corpus, ia, stockage, web
 
 app = FastAPI(title="Atelier Mayotte", docs_url=None, redoc_url=None, openapi_url=None)
 DUREE = 30 * 86400
-GENRES = Literal["document", "discussion", "source", "article"]
+GENRES = Literal["document", "discussion", "source", "article", "temoignage"]
 TYPES = {"lettre": "une lettre ou un courriel", "note": "une note courte qui présente une idée", "compte-rendu": "un compte rendu de rencontre ou de visite",
          "projet": "une présentation de projet : besoin, solution, premières étapes, budget à prévoir, risques", "questions": "une liste de questions à poser aux habitants ou à un responsable"}
 
@@ -121,15 +123,15 @@ def tout(connu: str = ""):
     # Le navigateur a déjà cette liste : inutile de la renvoyer à chaque geste.
     return {"empreinte": empreinte, "articles": None if connu == empreinte else articles, "themes": {t: {"axe": corpus.TAXONOMIE[a]["nom"], "nom": n} for t, (a, n) in corpus.THEMES.items()},
             "documents": [{k: d.get(k) for k in ("id", "maj", "titre", "auteur", "sorte")} for d in stockage.lister("document")],
-            "discussions": stockage.lister("discussion"), "sources": stockage.lister("source"), "suivis": [s["nom"] for s in corpus.sources_de_base()],
+            "discussions": stockage.lister("discussion"), "sources": stockage.lister("source"), "temoignages": stockage.lister("temoignage"), "suivis": [s["nom"] for s in corpus.sources_de_base()],
             "releve": {k: v for k, v in (stockage.lire("etat", "releve") or {}).items() if k in ("quand", "erreurs")},
             "budget": {"depense": round(stockage.depense(ia.mois()), 2), "plafond": ia.PLAFOND}}
 
 
 @app.get("/api/corbeille", dependencies=prive)
 def voir_corbeille():
-    noms = {"document": "titre", "discussion": "titre", "source": "nom", "article": "titre"}
-    return [{"genre": g, "id": o["id"], "nom": o.get(n) or "Sans titre", "maj": o["maj"]} for g, n in noms.items() for o in stockage.lister(g, supprime=True)]
+    noms = {"document": "titre", "discussion": "titre", "source": "nom", "article": "titre", "temoignage": "texte"}
+    return [{"genre": g, "id": o["id"], "nom": (o.get(n) or "Sans titre")[:120], "maj": o["maj"]} for g, n in noms.items() for o in stockage.lister(g, supprime=True)]
 
 
 class Etat(BaseModel):
@@ -186,7 +188,7 @@ class Lien(BaseModel):
 
 
 class Ajout(Lien):
-    genre: Literal["article", "flux"]
+    genre: Literal["article", "flux", "page"]
     titre: str = Field(min_length=2, max_length=300)
     resume: str = Field("", max_length=1000)
     site: str = Field("", max_length=100)
@@ -208,9 +210,11 @@ def ajouter(a: Ajout):
     except ValueError as e:
         raise HTTPException(422, str(e))
     ident = corpus.cle(url)
-    if a.genre == "flux":
+    if a.genre != "article":
         web.verifier_hote(url)
-        stockage.ecrire("source", ident, {"nom": a.titre, "url": url, "auteur": a.auteur, "releve": None, "erreur": None})
+        if a.genre == "page":
+            web.lire_actualites(url)  # échoue tout de suite, avec une explication, si la page ne convient pas
+        stockage.ecrire("source", ident, {**({"type": "page"} if a.genre == "page" else {}), "nom": a.titre, "url": url, "auteur": a.auteur, "releve": None, "erreur": None})
         return {"id": ident, "nouveaux": _relever([stockage.lire("source", ident)])[0]}
     art = {"url": url, "titre": a.titre, "resume": a.resume, "date": f"{a.date}T00:00:00+00:00" if a.date else None}
     stockage.ecrire("article", ident, corpus.preparer(art, a.site or urlsplit(url).netloc, a.auteur))
@@ -222,6 +226,8 @@ PERIODE = timedelta(hours=3)
 
 def _lire_source(s: dict) -> dict:
     try:
+        if s.get("type") == "page":
+            return {"s": s, "articles": web.lire_actualites(s["url"])}
         corps = web.telecharger(s["url"])[1]
         return {"s": s, "articles": lire_hal(json.loads(corps)) if s.get("type") == "hal" else lire_flux(corps)[:60]}
     except web.Illisible as e:
@@ -246,11 +252,11 @@ def _relever(sources: list[dict]) -> tuple[int, dict]:
             k = corpus.cle(a["url"])
             if a["titre"] and k not in connus:
                 connus.add(k)
-                lot[k] = corpus.preparer(a, s["nom"], ajoute="type" not in s)
+                lot[k] = corpus.preparer(a, s["nom"], ajoute="maj" in s)
         nouveaux += stockage.ajouter_lot("article", lot) if lot else 0
         if "erreur" in r:
             erreurs[s["nom"]] = r["erreur"]
-        if "type" not in s:  # site ajouté dans l'Atelier : son état est gardé avec lui
+        if "maj" in s:  # site ajouté dans l'Atelier : son état est gardé avec lui
             stockage.ecrire("source", s["id"], {**s, "erreur": r.get("erreur"), "releve": s.get("releve") if "erreur" in r else stockage.maintenant()})
     return nouveaux, erreurs
 
@@ -298,9 +304,61 @@ def etiqueter(ident: str, e: Etiquette):
     return {"ok": True}
 
 
+# ---- Témoignages ----
+COMMUNES = ["Acoua", "Bandraboua", "Bandrélé", "Bouéni", "Chiconi", "Chirongui", "Dembéni", "Dzaoudzi", "Kani-Kéli", "Koungou", "Mamoudzou",
+            "Mtsamboro", "M'Tsangamouji", "Ouangani", "Pamandzi", "Sada", "Tsingoni"]
+MOIS = "janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split()
+
+
+class Temoignage(BaseModel):
+    texte: str = Field(min_length=10, max_length=3000)
+    commune: str = Field("commune non précisée", max_length=40)
+    qui: str = Field("", max_length=40)
+    theme: str | None = None
+    mois: str = Field(pattern=r"^20\d\d-(0[1-9]|1[0-2])$")
+    accord: Literal[True]
+    auteur: str = Field("", max_length=40)
+
+
+def _identifiant(t: str) -> str | None:
+    """Repère ce qui permettrait de reconnaître quelqu'un. Ne remplace pas une relecture."""
+    if re.search(r"[\w.+-]+@[\w-]+\.\w+", t):
+        return "une adresse de courriel"
+    if re.search(r"(?:\+?\d[\s.-]?){9,}", t):
+        return "un numéro"
+    if re.search(r"\b(?:M\.|Mr|Mme|Mlle|Monsieur|Madame)\s+[A-ZÀ-Ý][\w'’-]+", t) or re.search(r"(?i:m['’]appelle|mon nom est)\s+[A-ZÀ-Ý][\w'’-]+", t):
+        return "un nom"
+    return None
+
+
+@app.post("/api/temoignages", status_code=201, dependencies=prive)
+def noter_temoignage(t: Temoignage):
+    if trouve := _identifiant(t.texte):
+        raise HTTPException(422, f"On dirait qu'il y a {trouve} dans le texte. Enlève-le pour protéger la personne.")
+    if t.commune not in COMMUNES:
+        t.commune = "commune non précisée"
+    if t.theme and t.theme not in corpus.THEMES:
+        raise HTTPException(422, "Thème inconnu.")
+    an, mois = t.mois.split("-")
+    ident = stockage.nouvel_id()
+    theme = t.theme or classer(t.texte)["theme"]
+    stockage.ecrire("temoignage", ident, {"texte": t.texte.strip(), "commune": t.commune, "qui": t.qui, "theme": theme,
+                                         "mois": f"{MOIS[int(mois) - 1]} {an}", "auteur": t.auteur})
+    return {"id": ident, "theme": theme}
+
+
+@app.delete("/api/temoignages/{ident}", dependencies=prive)
+def effacer_temoignage(ident: str):
+    """Seul contenu effacé pour de bon : une personne peut retirer sa parole."""
+    if not stockage.effacer("temoignage", ident):
+        raise HTTPException(404, "Introuvable.")
+    return {"ok": True}
+
+
 # ---- IA ----
 class Demande(BaseModel):
-    action: Literal["question", "rapport", "ecrire", "ameliorer"]
+    article: str | None = Field(None, max_length=20)
+    action: Literal["question", "rapport", "ecrire", "ameliorer", "etude"]
     texte: str = Field("", max_length=20_000)
     discussion: str | None = Field(None, max_length=20)
     theme: str | None = None
@@ -311,7 +369,7 @@ class Demande(BaseModel):
 
 
 RAPPORT = """Rédige un rapport en Markdown sur le thème « {theme} » à Mayotte, 700 à 1000 mots.
-Commence par un titre # qui dit le problème principal. Puis les parties ## L'essentiel, ## Les difficultés vécues, ## Causes et conséquences, ## Solutions numériques possibles (trois, avec besoin, première version et risque), ## Ce que le numérique ne règle pas, ## Questions à poser sur le terrain.
+Commence par un titre # qui dit le problème principal. Puis les parties ## L'essentiel, ## Les difficultés vécues, ## Causes et conséquences, ## Solutions numériques possibles (trois, avec besoin, première version et risque), ## Ce que le numérique ne règle pas, ## Questions à poser sur le terrain. Si le dossier contient des paroles d'habitants sur ce thème, ajoute ## Paroles d'habitants après les difficultés.
 Sous « Causes et conséquences », ajoute exactement un schéma sous cette forme, trois ou quatre éléments courts par ligne :
 ```schema
 causes: a | b | c
@@ -322,6 +380,15 @@ consequences: a | b | c
 
 
 def _preparer(d: Demande) -> tuple[list[dict], str]:
+    if d.action == "etude":
+        a = corpus.trouver(d.article or "")
+        if not a or not a.get("fichier"):
+            raise HTTPException(422, "Le texte complet de cette étude n'est pas disponible.")
+        contenu = web.texte_pdf(a["fichier"])
+        demande = (f"Résume cette étude pour une personne sans formation scientifique, en Markdown, 300 mots maximum, en français. Titre : {a['titre']} ({(a['date'] or '')[:4]}).\n"
+                   "Commence directement par une phrase qui donne le résultat principal, sans titre. Puis ## Ce qu'ils ont étudié, ## Ce qu'ils ont trouvé, ## Les limites, ## À quoi ça peut servir ici. "
+                   f"N'utilise que le texte ci-dessous et signale si une partie manque.\n\n<etude>\n{contenu}\n</etude>")
+        return [{"role": "system", "content": ia.REGLES}, {"role": "user", "content": demande}], contenu
     if d.action == "rapport":
         if d.theme not in corpus.THEMES:
             raise HTTPException(422, "Choisis un thème.")
@@ -362,6 +429,10 @@ def _ranger(d: Demande, texte: str) -> dict:
         stockage.ecrire("message", f"{disc}:{t}a", {"role": "user", "texte": d.texte, "auteur": d.auteur})
         stockage.ecrire("message", f"{disc}:{t}b", {"role": "assistant", "texte": texte, "auteur": "IA"})
         return {"discussion": disc}
+    if d.action == "etude":
+        court = re.sub(r"[#*]", "", texte.split("\n## ")[0]).strip()
+        stockage.ecrire("lecture", d.article, {"texte": texte, "court": "Lu par l'IA : " + court[:600], "auteur": d.auteur})
+        return {"article": d.article}
     if d.action == "ameliorer":
         doc = lire_document(d.document or "")
         modifier_document(doc["id"], Modification(titre=_titre(texte, doc["titre"]), texte=texte, auteur=d.auteur, maj=doc["maj"]))
@@ -373,7 +444,7 @@ def _ranger(d: Demande, texte: str) -> dict:
 
 @app.post("/api/ia", dependencies=prive)
 def demander(d: Demande, req: Request):
-    if d.action != "rapport" and len(d.texte.strip()) < 3:
+    if d.action not in ("rapport", "etude") and len(d.texte.strip()) < 3:
         raise HTTPException(422, "Écris quelques mots pour expliquer ce que tu veux.")
     ia.verifier()
     messages, contexte = _preparer(d)
@@ -395,6 +466,11 @@ def demander(d: Demande, req: Request):
             yield json.dumps({"erreur": "Le document a changé pendant ce temps. Rouvre-le et recommence."}, ensure_ascii=False) + "\n"
 
     return StreamingResponse(lignes(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
+
+
+@app.get("/api/lectures/{ident}", dependencies=prive)
+def lire_lecture(ident: str):
+    return stockage.lire("lecture", ident) or {}
 
 
 @app.get("/api/discussions/{ident}", dependencies=prive)

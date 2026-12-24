@@ -55,7 +55,7 @@ def publics() -> list[dict]:
                 vus.add(a["url"])
                 k = _classes.get(a["url"]) or _classes.setdefault(a["url"], classer(a["titre"], a["resume"], a["categories"]))
                 propres.append({"id": cle(a["url"]), "url": a["url"], "titre": a["titre"], "resume": a["resume"], "date": a["date"],
-                                "source": sources.get(a["source"], a["source"]), "theme": k["theme"], "sur": k["confiance"] >= .5})
+                                "source": sources.get(a["source"], a["source"]), "theme": k["theme"], "sur": k["confiance"] >= .5, "nature": a.get("nature", ""), "fichier": a.get("fichier", "")})
         _cache.update(quand=time.time(), articles=propres)
     return _cache["articles"]
 
@@ -63,25 +63,40 @@ def publics() -> list[dict]:
 def tous() -> list[dict]:
     notes = {e["id"]: e for e in stockage.lister("etiquette")}
     ajoutes = stockage.lister("article")
+    lectures = {r["id"]: r["court"] for r in stockage.lister("lecture")}
     vus, sortie = set(), []
     for a in ajoutes + publics():
         if a["id"] in vus:
             continue
         vus.add(a["id"])
         n = notes.get(a["id"], {})
-        sortie.append({**{k: a.get(k) for k in ("id", "url", "titre", "resume", "date", "source", "theme", "sur")},
+        sortie.append({**{k: a.get(k) for k in ("id", "url", "titre", "resume", "date", "source", "theme", "sur", "nature")},
+                       "pdf": bool(a.get("fichier")), "lu_ia": a["id"] in lectures, **({"resume": lectures[a["id"]]} if a["id"] in lectures else {}),
                        "ajoute": bool(a.get("ajoute")), "etiquettes": n.get("etiquettes", []),
                        **({"theme": n["theme"], "sur": True} if n.get("theme") else {})})
     return sorted(sortie, key=lambda a: a["date"] or "", reverse=True)
 
 
+def trouver(ident: str) -> dict | None:
+    return stockage.lire("article", ident) or next((a for a in publics() if a["id"] == ident), None)
+
+
 def preparer(a: dict, source: str, auteur: str = "", ajoute: bool = True) -> dict:
     k = classer(a["titre"], a.get("resume", ""), a.get("categories", ""))
     return {"url": a["url"], "titre": a["titre"], "resume": a.get("resume", ""), "date": a.get("date"), "source": source,
-            "theme": k["theme"], "sur": k["confiance"] >= .5, "ajoute": ajoute, "auteur": auteur}
+            "theme": k["theme"], "sur": k["confiance"] >= .5, "ajoute": ajoute, "auteur": auteur, "nature": a.get("nature", ""), "fichier": a.get("fichier", "")}
 
 
 _VIDES = set("les des une est sur par aux que qui son ses pour dans avec mayotte comment pourquoi quoi quel quelle quelles quels sont etre faire peut peux veux fait plus moins ile habitants solution solutions numerique".split())
+
+
+def paroles(mots: set[str], themes: list[str], limite: int = 8) -> list[str]:
+    notes = []
+    for t in stockage.lister("temoignage"):
+        s = len(mots & {m[:7] for m in re.findall(r"[a-z]{3,}", plier(t["texte"]))}) + (3 if t.get("theme") in themes else 0)
+        if s:
+            notes.append((s, t["maj"], f"- Témoignage recueilli à {t['commune']}, {t['mois']}, {t['qui'] or 'personne non précisée'} : « {t['texte'][:600]} »"))
+    return [x[2] for x in sorted(notes, reverse=True)[:limite]]
 
 
 def est_etude(a: dict) -> bool:
@@ -116,5 +131,8 @@ def dossier(question: str, theme: str | None = None, limite: int = 18) -> str:
     choix = presse[:limite - ne] + etudes[:ne]
     if choix:
         bouts.append("ARTICLES ET ÉTUDES :\n" + "\n".join(
-            f"- [{a['titre']}]({a['url']}), {a['source']}, {(a['date'] or 'sans date')[:10]}. {(a['resume'] or '')[:300]}" for _, _, a in choix))
+            f"- [{a['titre']}]({a['url']}), {a['source']}, {a.get('nature') or ''} {(a['date'] or 'sans date')[:10]}. {(a['resume'] or '')[:700]}" for _, _, a in choix))
+    dits = paroles(mots, themes)
+    if dits:
+        bouts.append("PAROLES D'HABITANTS, notées par les utilisateurs (des vécus, pas des statistiques) :\n" + "\n".join(dits))
     return "\n\n".join(bouts) or "(Le site n'a aucun document sur ce sujet.)"

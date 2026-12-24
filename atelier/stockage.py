@@ -1,6 +1,6 @@
 """Stockage de l'Atelier : Postgres en ligne (DATABASE_URL), SQLite en local et dans les tests.
 
-Tout est rangé dans une seule table d'objets JSON. Rien n'est effacé : supprimer met à la corbeille.
+Tout est rangé dans une seule table d'objets JSON. Supprimer met à la corbeille ; seul un témoignage peut être effacé pour de bon.
 """
 import json
 import os
@@ -117,6 +117,11 @@ def reserver(genre: str, ident: str, avant: str) -> bool:
         return sql("""INSERT INTO objets(genre,id,contenu,maj) VALUES(?,?,'{}',?)
                       ON CONFLICT(genre,id) DO UPDATE SET maj=excluded.maj WHERE objets.maj<?""",
                    (genre, ident, maintenant(), avant)).rowcount == 1
+
+
+def effacer(genre: str, ident: str) -> bool:
+    with connexion() as sql:
+        return sql("DELETE FROM objets WHERE genre=? AND id=?", (genre, ident)).rowcount == 1
 
 
 def corbeille(genre: str, ident: str, supprime: bool) -> bool:

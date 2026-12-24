@@ -42,6 +42,12 @@ L'Atelier relève lui-même les journaux, HAL et les sites ajoutés : à l'ouver
 trois heures, et deux fois par jour grâce aux tâches programmées de `vercel.json`. Il ne dépend donc pas de GitHub.
 `CRON_SECRET` est facultatif : s'il est défini, Vercel l'envoie et l'adresse `/api/programme` devient privée.
 
+**Témoignages.** Notés avec l'accord de la personne, sans nom, courriel ni numéro (un contrôle simple les refuse, il ne
+remplace pas une relecture). Ils restent dans la base privée et peuvent être effacés pour de bon.
+
+**Études.** « Résumer avec l'IA » lit le PDF en accès libre d'une étude HAL et garde un résumé simple pour tous.
+**Pages sans flux.** Une source de type `page` lit une liste d'actualités, si le robots.txt du site l'autorise.
+
 Réglages facultatifs : `ATELIER_PLAFOND_DOLLARS` (20), `ATELIER_MODELE`, `ATELIER_MODELE_RANGEMENT`.
 Le plafond mensuel est calculé par l'application ; le crédit prépayé de Vercel reste la vraie limite.
 Changer `ATELIER_CODE` puis redéployer déconnecte tout le monde.
