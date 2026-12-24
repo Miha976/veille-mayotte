@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Veille Mayotte</title>
+<meta name="claude:search" content="Agrégateur de flux web pour la recherche en sciences humaines et sociales sur Mayotte. Les articles sont classés par axe et par thème, les doublons entre médias sont rapprochés, et une grille montre la couverture par jour. On filtre, on recherche, on garde une sélection annotée et on copie les références. Lecteur RSS, revue de presse, veille documentaire.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f24);--ink:light-dark(#0c2529,#e6f3f2);--mute:light-dark(#4d666a,#9dbabb);--line:light-dark(#d5e2e2,#1d4047);--soft:light-dark(#e9f5f4,#0e2f36);--lagon:light-dark(#00616b,#003f49);--lien:light-dark(#00616b,#7fdcd8);--ylang:#ffd338}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1160px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;background:none}
+input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:8px 12px;width:100%}
+:focus-visible{outline:3px solid var(--ylang);outline-offset:2px}a{color:var(--lien)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<!--DONNEES-->
+<style>
+header{background:var(--lagon);color:#fff;padding-block:22px 20px}
+header .haut{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700}
+#etat{margin:4px 0 0;font-size:14px;color:#cdeceb}
+#relever{background:var(--ylang);color:#0c2529;font-weight:600;border-radius:6px;padding:0 18px}
+#grille{display:grid;gap:4px;margin-top:18px;align-items:center}
+#grille button{padding:0}
+#grille .nom{text-align:left;font-weight:500;line-height:1.15;font-size:15px}
+#grille .case{display:grid;place-items:center;background:#ffffff14;border-radius:4px;width:100%}
+#grille .case i{display:grid;place-items:center;background:#a9e6e1;color:#00363d;border-radius:3px;font:600 13px/1 "Rethink Sans",sans-serif}
+#grille [aria-pressed=true] i{background:var(--ylang)}#grille .nom[aria-pressed=true]{color:var(--ylang);text-decoration:underline;text-underline-offset:4px}
+#grille .j{font-size:13px;text-align:center;color:#cdeceb}.court{display:none}
+@media(max-width:640px){.long{display:none}.court{display:inline}h1{font-size:32px}#grille{gap:3px}}
+</style>
+<header><div class="w"><div class="haut"><div><h1>Veille Mayotte</h1><p id="etat">Chargement…</p></div><button id="relever" hidden>Relever les flux</button></div>
+<div id="grille" role="group" aria-label="Articles par axe et par jour"></div></div></header>
+<style>
+nav{border-bottom:1px solid var(--line)}nav .w{display:flex;gap:22px;overflow-x:auto}
+nav button{flex:none;padding:12px 0;font-weight:500;color:var(--mute);border-bottom:3px solid transparent}
+nav [aria-current=page]{color:var(--ink);border-color:var(--lien)}
+.filtres{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding-top:18px}
+.filtres label{font-size:14px;color:var(--mute)}.filtres label>*{display:block;margin-top:3px;color:var(--ink)}
+@media(max-width:640px){.filtres{grid-template-columns:repeat(2,minmax(0,1fr))}.filtres label:first-child{grid-column:1/-1}}
+#puces{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}
+#puces button{border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:15px}
+@media(max-width:640px){#puces{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:14px 16px 4px 0}#puces button{flex:none}#grille .j{line-height:1.2;word-spacing:100vw}}
+#puces [aria-pressed=true]{background:var(--lagon);color:#fff;border-color:transparent}
+main{padding-block:8px 56px}
+section>h2{font-size:22px;line-height:1.2;margin:30px 0 2px;display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline}h2 small{font-size:14px;font-weight:400;color:var(--mute)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 44px;align-items:start}
+article{border-top:1px solid var(--line);padding:12px 0 6px}article.lu h3 a{color:var(--mute)}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+h3{font-size:17px;line-height:1.3;margin:0;font-weight:600}h3 a{text-decoration:none;color:var(--ink)}h3 a:hover{text-decoration:underline}
+article p{margin:4px 0 0;font-size:15px}.meta{color:var(--mute);font-size:14px}.aussi{background:var(--soft);border-radius:6px;padding:8px 12px;margin-top:8px!important}
+.etoile svg{width:24px;fill:none;stroke:var(--mute);stroke-width:1.6;vertical-align:middle}.etoile[aria-pressed=true] svg{fill:var(--ylang);stroke:light-dark(#8a6d00,#ffd338)}
+details summary{cursor:pointer;color:var(--lien);font-size:14px;min-height:36px;padding-top:7px}
+details .outil{display:grid;gap:10px;padding:8px 0 14px}.outil label{font-size:14px;color:var(--mute)}
+.lien{color:var(--lien);font-weight:500;text-align:left;padding:0;text-decoration:underline;text-underline-offset:3px}
+.vide{padding:36px 0;color:var(--mute);max-width:60ch}
+.barre{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.barre button,.barre a,form button{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--lien);color:var(--lien);border-radius:6px;padding:0 16px;font-weight:500;text-decoration:none}
+.src{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}.src p{margin:0;font-size:14px;color:var(--mute);overflow-wrap:anywhere}.src .err{color:light-dark(#b3261e,#ffb4a9)}
+form{display:grid;gap:10px;max-width:560px}form label{font-size:14px;color:var(--mute)}form button{justify-self:start}
+#mot{position:fixed;left:16px;right:16px;bottom:16px;margin:auto;max-width:440px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px}
+footer{border-top:1px solid var(--line);padding-block:18px 40px;color:var(--mute);font-size:14px}
+</style>
+<nav aria-label="Vues"><div class="w" id="vues"></div></nav>
+<div class="w"><div class="filtres" id="filtres">
+<label>Rechercher<input id="q" type="search" placeholder="eau, logement, Comores…" autocomplete="off"></label>
+<label>Période<select id="jours"><option value="3">3 jours</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="365">1 an</option><option value="0" selected>Tout</option></select></label>
+<label>Source<select id="source"></select></label></div>
+<div id="puces" role="group" aria-label="Thèmes"></div></div>
+<main class="w" id="vue"></main>
+<footer><div class="w" id="pied"></div></footer>
+<p id="mot" role="status" hidden></p>
+<script>{
+const $=i=>document.getElementById(i),DEMO=window.DEMO,CLE='veille-mayotte';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const plier=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/’/g,"'").toLowerCase();
+const lien=u=>/^https?:\/\//i.test(u)?u:'#';
+const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))||{}}catch{return{}}};
+const garder=o=>{try{localStorage.setItem(CLE,JSON.stringify({...lire(),...o}))}catch{}};
+const VUES={themes:'Thèmes',chronologie:'Chronologie',selection:'Ma sélection',trier:'À trier',sources:'Sources'};
+let D={articles:[],sources:[],taxonomie:{}},tousOuverts=new Set(),ouverts=new Set(),minuterie;
+const f={vue:'themes',axe:'',theme:'',jour:'',source:'',jours:0,q:''};
+const api=async(m,u,c)=>{const r=await fetch(u,{method:m,headers:c?{'Content-Type':'application/json'}:{},body:c&&JSON.stringify(c)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Vérifie les champs saisis.');return j};
+const dire=t=>{$('mot').textContent=t;$('mot').hidden=false;clearTimeout(minuterie);minuterie=setTimeout(()=>$('mot').hidden=true,4000)};
+const cleJour=d=>{const x=new Date(d);return`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const depuisCle=k=>{const[a,m,j]=k.split('-');return new Date(a,m-1,j)};
+const dateLongue=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'sans date';
+const ref=()=>DEMO?new Date(DEMO.releve):new Date();
+const nomS=id=>D.sources.find(s=>s.id===id)?.nom||id;
+const nomT=a=>D.taxonomie[a.axe]?.themes[a.theme]?.nom||'À trier';
+const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+
+async function charger(){
+  if(DEMO){D=DEMO;const m=lire().modifs||{};D.articles.forEach(a=>Object.assign(a,m[a.url]))}
+  else D=await api('GET','/api/etat');
+  const s=$('source');s.innerHTML='<option value="">Toutes</option>'+D.sources.filter(x=>x.total).map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');
+  s.value=f.source;if(s.selectedIndex<0){s.value='';f.source=''}
+  rendre()}
+async function modifier(a,m){
+  try{if(DEMO){const o=lire().modifs||{};o[a.url]={...o[a.url],...m};garder({modifs:o})}else await api('PATCH','/api/articles/'+a.id,m);
+    Object.assign(a,m);return true}catch(e){dire('Non enregistré : '+e.message);return false}}
+
+function filtrer({sansAxe,sansJour,sansTheme}={}){
+  const mots=plier(f.q).split(/\s+/).filter(Boolean),lim=f.jours?ref()-f.jours*864e5:0;
+  return D.articles.filter(a=>(!f.source||a.source===f.source)&&(!lim||!a.date||new Date(a.date)>=lim)
+    &&(sansAxe||!f.axe||a.axe===f.axe||(!f.theme&&a.secondaires.includes(f.axe)))
+    &&(sansAxe||sansTheme||!f.theme||a.theme===f.theme)&&(sansJour||!f.jour||(a.date&&cleJour(a.date)===f.jour))
+    &&(!mots.length||(t=>mots.every(m=>t.includes(m)))(plier([a.titre,a.resume,a.categories,a.auteurs,a.note,nomT(a),nomS(a.source)].join(' ')))))}
+// Même événement couvert plusieurs fois : une seule entrée, les autres médias dessous.
+function dossiers(l){const m=new Map;for(const a of l){const k=a.dossier!=null&&a.date?'d'+a.dossier:'a'+a.id;m.has(k)?m.get(k).push(a):m.set(k,[a])}return[...m.values()]}
+
+function grille(){
+  const n=innerWidth<640?7:10,fin=ref(),J=[...Array(n)].map((_,i)=>cleJour(new Date(fin.getFullYear(),fin.getMonth(),fin.getDate()-n+1+i)));
+  const l=filtrer({sansAxe:1,sansJour:1}),nb={};l.forEach(a=>{if(a.date&&a.axe){const k=a.axe+cleJour(a.date);nb[k]=(nb[k]||0)+1}});
+  const max=Math.max(1,...J.flatMap(j=>Object.keys(D.taxonomie).map(x=>nb[x+j]||0)));
+  $('grille').style.gridTemplateColumns=`minmax(${innerWidth<640?'52px':'200px'},auto) repeat(${n},minmax(0,1fr))`;
+  $('grille').innerHTML=Object.entries(D.taxonomie).map(([x,t])=>`<button class="nom" data-axe="${x}" aria-pressed="${f.axe===x&&!f.jour}" aria-label="${esc(t.nom)}"><span class="long">${esc(t.nom)}</span><span class="court">${esc(t.court)}</span></button>`
+    +J.map(j=>{const c=nb[x+j]||0,p=c?18+Math.sqrt(c/max)*22:0;return`<button class="case" data-axe="${x}" data-jour="${j}" ${c?'':'disabled'} aria-pressed="${f.axe===x&&f.jour===j}" aria-label="${esc(t.nom)}, ${dateLongue(depuisCle(j))} : ${pl(c,'article')}">${c?`<i style="width:${p}px;height:${p}px">${c}</i>`:''}</button>`}).join('')).join('')
+    +'<span></span>'+J.map(j=>{const d=depuisCle(j);return`<span class="j">${d.toLocaleDateString('fr-FR',{weekday:'short'}).slice(0,3)} ${d.getDate()}</span>`}).join('')}
+
+function puces(){
+  const c={};filtrer({sansTheme:1}).forEach(a=>{if(a.axe&&(!f.axe||a.axe===f.axe)){const k=a.axe+'|'+a.theme;c[k]=(c[k]||0)+1}});
+  const h=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,f.axe?20:5).map(([k,n])=>{const[x,t]=k.split('|');return`<button data-axe="${x}" data-theme="${t}" aria-pressed="${f.theme===t}">${esc(D.taxonomie[x]?.themes[t]?.nom||t)} ${n}</button>`});
+  if(f.axe||f.jour||f.q||f.source||f.jours)h.push('<button data-raz>Tout effacer</button>');$('puces').innerHTML=h.join('')}
+
+function carte(g,ctx){
+  const a=g[0],autres=g.slice(1),med=new Set(g.map(x=>x.source)).size;
+  const choix=Object.entries(D.taxonomie).map(([x,t])=>`<optgroup label="${esc(t.nom)}">${Object.entries(t.themes).map(([k,v])=>`<option value="${x}|${k}" ${a.axe===x&&a.theme===k?'selected':''}>${esc(v.nom)}</option>`).join('')}</optgroup>`).join('');
+  const pourquoi=a.corrige?'Classé par toi.':a.indices.length?'Classé ici grâce à : '+a.indices.join(', ')+'.':'Aucun mot de la taxonomie reconnu.';
+  return`<article data-id="${a.id}" class="${a.lu?'lu':''}"><div class="ligne"><div><h3><a href="${esc(lien(a.url))}" target="_blank" rel="noopener noreferrer" data-lire>${esc(a.titre)}</a></h3>
+<p class="meta">${esc(nomS(a.source))}, ${dateLongue(a.date)}${ctx==='theme'?'':' · '+esc(nomT(a))}</p></div>
+<button class="etoile" data-fav aria-pressed="${!!a.favori}" aria-label="Garder dans ma sélection"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.8 6.3.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></button></div>
+${a.resume?`<p>${esc(a.resume)}</p>`:''}${autres.length?`<p class="aussi">${med>1?`Même sujet dans ${med} médias`:'Même sujet'} : ${autres.map(x=>`<a href="${esc(lien(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.titre)}</a> (${esc(nomS(x.source))})`).join(' ; ')}</p>`:''}
+${a.note&&ctx==='sel'?`<p class="aussi">${esc(a.note)}</p>`:''}
+<details ${ouverts.has(a.id)?'open':''}><summary>${a.note?'Note et classement':'Annoter ou reclasser'}</summary><div class="outil"><span class="meta">${esc(pourquoi)}</span>
+<label>Thème<select id="t${a.id}" data-classer><option value="" ${a.axe?'':'selected'} disabled>Choisir un thème</option>${choix}</select></label>
+<label>Note de lecture<textarea id="n${a.id}" data-note rows="3">${esc(a.note)}</textarea></label></div></details></article>`}
+const blocs=(l,ctx)=>`<div class="duo">${dossiers(l).map(g=>carte(g,ctx)).join('')}</div>`;
+const rien=t=>`<p class="vide">${t}</p>`;
+
+const RENDU={
+ themes(){const l=filtrer().filter(a=>a.axe),m=new Map;l.forEach(a=>{const k=a.axe+'|'+a.theme;m.has(k)?m.get(k).push(a):m.set(k,[a])});
+  if(!l.length)return rien(D.articles.length?'Aucun article ne correspond à ces filtres.':'La base est vide. Touche « Relever les flux » pour la remplir.');
+  return[...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>{const[x,t]=k.split('|'),g=dossiers(v),tout=tousOuverts.has(k)||m.size===1;
+   return`<section><h2>${esc(D.taxonomie[x].themes[t]?.nom||t)} <small>${esc(D.taxonomie[x].nom)}, ${pl(v.length,'article')}</small></h2><div class="duo">${g.slice(0,tout?999:4).map(y=>carte(y,'theme')).join('')}</div>${!tout&&g.length>4?`<button class="lien" data-plus="${esc(k)}">Voir les ${g.length-4} autres</button>`:''}</section>`}).join('')},
+ chronologie(){const m=new Map;filtrer().forEach(a=>{const k=a.date?cleJour(a.date):'';m.has(k)?m.get(k).push(a):m.set(k,[a])});
+  return[...m].map(([k,v])=>`<section><h2>${k?depuisCle(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sans date'} <small>${pl(v.length,'article')}</small></h2>${blocs(v)}</section>`).join('')||rien('Aucun article ne correspond à ces filtres.')},
+ selection(){const l=filtrer().filter(a=>a.favori);if(!l.length)return rien('Rien ici pour l’instant. Touche l’étoile d’un article pour le garder, l’annoter et citer sa source.');
+  return`<div class="barre"><button data-copie="bib">Copier en BibTeX</button><button data-copie="md">Copier en Markdown</button></div><section><h2>${pl(l.length,'référence')}</h2><div class="duo">${l.map(a=>carte([a],'sel')).join('')}</div></section>`},
+ trier(){const l=filtrer({sansAxe:1}).filter(a=>!a.axe||(!a.corrige&&a.confiance<.5));
+  return l.length?`<section><h2>À vérifier <small>${pl(l.length,'article')} sans thème reconnu ou à cheval sur plusieurs axes</small></h2>${`<div class="duo">${l.map(a=>carte([a])).join('')}</div>`}</section>`:rien('Tout est classé.')},
+ sources(){const cs=D.sources.map(s=>`<div class="src"><div><strong>${esc(s.nom)}</strong><p>${esc(s.famille)}, ${pl(s.total,'document')}${s.releve?`, relevé le ${new Date(s.releve).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:''}</p><p>${esc(s.note)}</p>${s.erreur?`<p class="err">${esc(s.erreur)}</p>`:''}</div>
+${s.type==='manuel'?'':DEMO?`<span class="meta">${s.actif?'Active':'Inactive'}</span>`:`<button class="lien" data-src="${esc(s.id)}" data-actif="${s.actif?0:1}">${s.actif?'Désactiver':'Activer'}</button>`}</div>`).join('');
+  return`<section><h2>Sources</h2>${cs}</section>`+(DEMO?rien('Ajouter une source ou un document demande la version installée.'):
+`<div class="duo"><section><h2>Ajouter un flux</h2><form id="fs"><label>Nom<input id="sn" required minlength="2"></label><label>Adresse du flux RSS ou Atom<input id="su" type="url" required></label><label>Portée<select id="sl"><option value="0">Généraliste : garder ce qui cite Mayotte</option><option value="1">Locale : tout garder</option></select></label><button>Ajouter le flux</button></form></section>
+<section><h2>Ajouter un document</h2><form id="fd"><label>Titre<input id="dt" required minlength="3"></label><label>Adresse<input id="du" type="url" required></label><label>Date<input id="dd" type="date"></label><label>Résumé<textarea id="dr" rows="3"></textarea></label><button>Ajouter le document</button></form></section></div><div class="barre"><a href="/api/export.csv">Télécharger toute la base (CSV)</a><button data-reclasser>Réappliquer la taxonomie</button></div>`)}};
+
+function rendre(){
+  const der=D.sources.map(s=>s.releve).filter(Boolean).sort().pop();
+  $('etat').textContent=DEMO?`Instantané du 24 décembre 2026 : ${pl(D.articles.length,'document')}`:`${pl(D.articles.length,'document')}${der?', relevé '+new Date(der).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`;
+  $('vues').innerHTML=Object.entries(VUES).map(([k,n])=>{const c=k==='selection'?D.articles.filter(a=>a.favori).length:k==='trier'?D.articles.filter(a=>!a.axe||(!a.corrige&&a.confiance<.5)).length:0;return`<button data-vue="${k}" ${f.vue===k?'aria-current="page"':''}>${n}${c?' '+c:''}</button>`}).join('');
+  $('filtres').hidden=f.vue==='sources';$('puces').hidden=['sources','trier'].includes(f.vue);
+  grille();puces();$('vue').innerHTML=RENDU[f.vue]()}
+
+const tex=s=>String(s).replace(/[\\{}]/g,'').replace(/([&%$#_])/g,'\\$1');
+function references(genre){const l=filtrer().filter(a=>a.favori),auj=cleJour(new Date);
+  return l.map(a=>genre==='bib'?`@online{${a.source}${a.id},\n  title = {${tex(a.titre)}},\n${a.auteurs?`  author = {${tex(a.auteurs.split(', ').join(' and '))}},\n`:''}  organization = {${tex(nomS(a.source))}},\n${a.date?`  date = {${cleJour(a.date)}},\n`:''}  url = {${a.url}},\n  urldate = {${auj}},\n  keywords = {${tex(nomT(a))}}${a.note?`,\n  note = {${tex(a.note)}}`:''}\n}`
+    :`- [${a.titre.replace(/[[\]]/g,'\\$&')}](${a.url}), ${nomS(a.source)}, ${dateLongue(a.date)}. ${nomT(a)}.${a.note?`\n  ${a.note.replace(/\n/g,' ')}`:''}`).join(genre==='bib'?'\n\n':'\n')}
+const art=e=>D.articles.find(a=>a.id==e.closest('article').dataset.id);
+const aller=v=>{f.vue=v;history.replaceState(null,'','#'+v);rendre()};
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
+  if(d.vue)return aller(d.vue);
+  if('raz'in d){Object.assign(f,{axe:'',theme:'',jour:'',source:'',jours:0,q:''});$('q').value='';$('jours').value='0';$('source').value='';return rendre()}
+  if(d.axe){if(d.theme){const on=f.theme===d.theme;f.theme=on?'':d.theme;f.axe=on?(f.jour?f.axe:''):d.axe}
+    else{const j=d.jour||'',on=f.axe===d.axe&&f.jour===j;f.axe=on?'':d.axe;f.jour=on?'':j;f.theme=''}
+    if(!['themes','chronologie'].includes(f.vue))f.vue='themes';return rendre()}
+  if(d.plus){tousOuverts.add(d.plus);return rendre()}
+  if('fav'in d){const a=art(b);if(await modifier(a,{favori:!a.favori}))rendre();return}
+  if('lire'in d){const a=art(b);if(!a.lu&&await modifier(a,{lu:true}))b.closest('article').classList.add('lu');return}
+  if(d.copie){const t=references(d.copie);try{await navigator.clipboard.writeText(t);dire('Références copiées.')}catch{const z=document.createElement('textarea');z.rows=8;z.value=t;z.setAttribute('aria-label','Références à copier');b.parentNode.after(z);z.select();dire('Copie bloquée : sélectionne le texte affiché.')}return}
+  try{
+    if(d.src){await api('PATCH','/api/sources/'+d.src,{actif:d.actif==='1'});return await charger()}
+    if('reclasser'in d){const r=await api('POST','/api/reclasser');dire(pl(r.reclasses,'document')+' analysés.');return await charger()}
+    if(b.id==='relever'){b.disabled=true;b.textContent='Relevé en cours…';try{const r=await api('POST','/api/relever'),k=Object.keys(r.erreurs);dire(`${pl(r.nouveaux,'nouveau document').replace('nouveau documents','nouveaux documents')}.${k.length?' En échec : '+k.join(', ')+'.':''}`);await charger()}finally{b.disabled=false;b.textContent='Relever les flux'}}
+  }catch(x){dire(x.message)}});
+document.addEventListener('toggle',e=>{if(e.target.matches?.('article details')){const i=art(e.target).id;e.target.open?ouverts.add(i):ouverts.delete(i)}},true);
+document.addEventListener('change',async e=>{const t=e.target;
+  if('classer'in t.dataset){const[axe,theme]=t.value.split('|');if(await modifier(art(t),{axe,theme,...(DEMO?{corrige:1,confiance:1,secondaires:[],indices:[]}:{})})){await(DEMO?rendre():charger());dire('Article reclassé.')}}
+  else if('note'in t.dataset){if(await modifier(art(t),{note:t.value}))dire('Note enregistrée.')}
+  else if(t.id==='jours'){f.jours=+t.value;rendre()}else if(t.id==='source'){f.source=t.value;rendre()}});
+let att;$('q').addEventListener('input',e=>{clearTimeout(att);att=setTimeout(()=>{f.q=e.target.value;rendre()},150)});
+document.addEventListener('submit',async e=>{e.preventDefault();const s=e.target.id==='fs';try{
+  await(s?api('POST','/api/sources',{nom:$('sn').value,url:$('su').value,local:$('sl').value==='1'}):api('POST','/api/articles',{titre:$('dt').value,url:$('du').value,date:$('dd').value||null,resume:$('dr').value}));
+  await charger();dire(s?'Flux ajouté. Il sera lu au prochain relevé.':'Document ajouté et classé.')}catch(x){dire(x.message)}});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VUES[v]&&v!==f.vue){f.vue=v;rendre()}});
+let large=innerWidth<640;addEventListener('resize',()=>{if(large!==innerWidth<640){large=!large;grille()}});
+if(VUES[location.hash.slice(1)])f.vue=location.hash.slice(1);
+$('relever').hidden=!!DEMO;
+$('pied').textContent=DEMO?'Titres, dates et liens viennent des flux publics de chaque média. Les résumés ont été réécrits par Claude. Étoiles et notes restent dans ce navigateur.':'Classement automatique par mots-clés, modifiable dans app/taxonomie.json.';
+charger().catch(x=>{$('etat').textContent='Serveur injoignable : '+x.message});
+}</script></body></html>

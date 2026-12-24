@@ -1,0 +1,93 @@
+import asyncio
+import os
+import tempfile
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
+
+os.environ["VEILLE_DB"] = tempfile.mkdtemp() + "/t.db"
+os.environ["VEILLE_INTERVALLE_MIN"] = "0"
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import base, collecte
+from app.classement import classer, grouper
+from app.main import app
+
+
+@pytest.fixture
+def client():
+    base.CHEMIN.unlink(missing_ok=True)
+    with TestClient(app) as c:
+        yield c
+
+
+def rss(*items):
+    d = format_datetime(datetime.now(timezone.utc) - timedelta(hours=2))
+    corps = "".join(f"<item><title>{t}</title><link>{u}</link><pubDate>{d}</pubDate><description>{r}</description></item>" for t, u, r in items)
+    return f'<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>x</title>{corps}</channel></rss>'.encode()
+
+
+def relever(reponses):
+    def rep(req):
+        r = reponses.get(req.url.host)
+        return r if r else httpx.Response(503)
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(rep)) as c:
+            return await collecte.relever_tout(c)
+    return asyncio.run(go())
+
+
+def test_classement_explicable():
+    k = classer("Le taux de chômage recule", "L'emploi progresse")
+    assert (k["axe"], k["theme"]) == ("economie", "emploi") and "chomage" in k["indices"]
+    assert classer("Bonne année à tous")["axe"] is None
+    assert classer("Le bateau arrive")["theme"] != "eau"
+
+
+def test_regroupement():
+    d = "2026-12-22T08:00:00+00:00"
+    a = [{"id": i, "titre": t, "resume": "", "date": d} for i, t in enumerate([
+        "Le Parc marin redoute un blanchissement du corail", "Risque de blanchissement du corail, alerte du Parc marin",
+        "Le stade de Cavani ferme", "Record de consommation électrique"])]
+    g = grouper(a)
+    assert g[0] == g[1] and len(set(g.values())) == 3
+
+
+def test_releve_doublons_panne_filtre(client):
+    flux = {"lejournaldemayotte.yt": httpx.Response(200, content=rss(
+                ("Crise de l'eau", "https://a.yt/1?utm_source=rss", "&lt;p&gt;Pénurie &lt;b&gt;d'eau&lt;/b&gt;&lt;/p&gt;"),
+                ("Piège", "javascript:alert(1)", ""))),
+            "api.archives-ouvertes.fr": httpx.Response(200, json={"response": {"docs": [
+                {"title_s": ["Langues à Mayotte"], "uri_s": "https://hal.science/hal-1", "producedDate_s": "2021", "authFullName_s": ["A. B"]},
+                {"title_s": ["Hors sujet"], "uri_s": "https://hal.science/hal-2", "producedDate_s": "2021-05"}]}})}
+    r = relever(flux)
+    assert r["nouveaux"] == 2 and "Mayotte Hebdo" in r["erreurs"]
+    assert relever(flux)["nouveaux"] == 0
+    arts = {a["url"]: a for a in client.get("/api/etat").json()["articles"]}
+    assert set(arts) == {"https://a.yt/1", "https://hal.science/hal-1"}
+    assert arts["https://a.yt/1"]["resume"] == "Pénurie d'eau"
+    assert arts["https://hal.science/hal-1"]["date"].startswith("2021-01-01")
+
+
+def test_correction_conservee_et_recherche(client):
+    assert client.post("/api/articles", json={"titre": "=Étude sur l'emploi", "url": "https://x.fr/e", "date": "2026-01-02"}).status_code == 201
+    assert client.post("/api/articles", json={"titre": "Doublon", "url": "https://x.fr/e#a"}).status_code == 409
+    assert client.post("/api/articles", json={"titre": "Mauvais", "url": "javascript:1"}).status_code == 422
+    a = client.get("/api/etat", params={"q": "etude"}).json()["articles"][0]
+    assert client.patch(f"/api/articles/{a['id']}", json={"axe": "demographie", "theme": "eau"}).status_code == 422
+    assert client.patch(f"/api/articles/{a['id']}", json={"axe": "sociologie", "theme": "education", "note": "à lire"}).status_code == 200
+    client.post("/api/reclasser")
+    b = client.get("/api/etat").json()["articles"][0]
+    assert b["axe"] == "sociologie" and b["note"] == "à lire"
+    assert "'=Étude" in client.get("/api/export.csv").text
+
+
+def test_sources_et_page(client):
+    s = {"nom": "Test", "url": "https://t.fr/feed"}
+    assert client.post("/api/sources", json=s).status_code == 201
+    assert client.post("/api/sources", json=s).status_code == 409
+    assert client.patch("/api/sources/gnews", json={"actif": True}).status_code == 200
+    assert "Veille Mayotte" in client.get("/").text
+    assert client.get("/", headers={"host": "pirate.example"}).status_code == 400

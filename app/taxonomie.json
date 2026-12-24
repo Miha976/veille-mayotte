@@ -1,0 +1,37 @@
+{
+ "demographie":{"nom":"Démographie","court":"Démo.","themes":{
+  "population":{"nom":"Population et recensement","mots":["recens*","population","habitants","demograph*","croissance demographique"]},
+  "natalite":{"nom":"Natalité et fécondité","mots":["naissance","natalite","fecondite","maternite","accouchement"]},
+  "mortalite":{"nom":"Mortalité","mots":["mortalite","deces","esperance de vie"]},
+  "migrations":{"nom":"Migrations","mots":["immigration","migrat*","migrant*","immigre*","clandestin*","reconduite*","kwassa*","titre de sejour","asile","mobilite des ultramarins"]},
+  "ages":{"nom":"Âges et vieillissement","mots":["vieilliss*","grand age","personnes agees","autonomie","politiques de l'autonomie"]}}},
+ "sociologie":{"nom":"Sociologie et anthropologie","court":"Socio.","themes":{
+  "education":{"nom":"Éducation et jeunesse","mots":["education","ecole","scolaire*","lycee*","college","etudiant*","apprenti*","universit*","illettrisme","jeunesse","formation"]},
+  "sante":{"nom":"Santé et accès aux soins","mots":["sante","soins","hopital","medic*","dialyse","dentiste*","evasan","patient","ars","handicap","epidemi*","cholera"]},
+  "culture":{"nom":"Culture, langues, religion","mots":["culture","culturel*","tradition*","musique","musica*","artist*","noel","ramadan","islam","musulman*","shimaore","kibushi","patrimoine","identit*","litterature","mediatisation"]},
+  "modes-vie":{"nom":"Familles et modes de vie","mots":["famille","modes de vie","mariage","menage","parcours de vie","portrait"]},
+  "inegalites":{"nom":"Inégalités et pauvreté","mots":["pauvrete","inegalit*","precar*","niveau de vie","bidonville*","camp","demantelement"]},
+  "securite":{"nom":"Insécurité et violences","mots":["violence*","insecurite","securite publique","delinquan*","gendarm*","police","prison","penitentiaire","majicavo"]},
+  "sport":{"nom":"Sport et vie associative","mots":["sport","sportif*","football","stade","association"]}}},
+ "geographie":{"nom":"Géographie humaine","court":"Géo.","themes":{
+  "eau":{"nom":"Eau et assainissement","mots":["eau","manganese","dessalement","citerne","forage","cuve","coupure d'eau"]},
+  "habitat":{"nom":"Logement et habitat","mots":["logement","habitat","habitation","batiment","construire","reconstru*","constructions"]},
+  "amenagement":{"nom":"Aménagement et urbanisation","mots":["amenagement","urbanis*","contrat de ville","communes","village","foncier","ponton","rehabilitation","renovation"]},
+  "reseaux":{"nom":"Énergie, transports, numérique","mots":["energ*","electri*","fibre","transport*","barge","route","aeroport","port de longoni"]},
+  "risques":{"nom":"Risques naturels et climat","mots":["cyclone","chido","seism*","sismi*","magma","volcan*","chaleur","climat","meteo","secheresse"]},
+  "milieux":{"nom":"Lagon, déchets et milieux","mots":["lagon","corail","corallien","parc naturel marin","parc marin","dechets","environnement","plage","biodiversite"]}}},
+ "economie":{"nom":"Économie","court":"Éco.","themes":{
+  "emploi":{"nom":"Emploi et chômage","mots":["emploi","chomage","travail","salaire*","salarie*","recrut*"]},
+  "prix":{"nom":"Revenus, prix et consommation","mots":["prix","inflation","vie chere","pouvoir d'achat","consommation des menages","euros par mois","bancaire*","revenu"]},
+  "conjoncture":{"nom":"Conjoncture et échanges","mots":["economi*","pib","climat des affaires","deficit commercial","importation*","exportation*","croissance du pib"]},
+  "entreprises":{"nom":"Entreprises et artisanat","mots":["entrepr*","artisan*","experts-comptables","expert-comptable","marche couvert","commerce","vendeuse","btp"]},
+  "tourisme":{"nom":"Tourisme","mots":["tourism*","touristi*","voyageons"]},
+  "primaire":{"nom":"Agriculture et pêche","mots":["agricult*","agricole*","peche","pecheur*"]}}},
+ "politique":{"nom":"Sciences politiques","court":"Pol.","themes":{
+  "elections":{"nom":"Élections et vie politique","mots":["election*","electoral*","presidentielle","legislatives","municipales","vote","candidat*","depute*","senat*","rassemblement national","politique"]},
+  "institutions":{"nom":"Institutions et statut","mots":["departement-region","collectivite*","departementalisation","statut","cinquantenaire","conseil departemental","francais*"]},
+  "action-publique":{"nom":"Politiques publiques","mots":["politiques publiques","gouvernement","ministre","cour des comptes","chambre regionale des comptes","prefet","prefecture","decret","loi","plan de l'etat","services de l'etat"]},
+  "justice":{"nom":"Justice et contentieux","mots":["justice","tribunal","cour d'appel","recours","condamn*"]},
+  "comores":{"nom":"Relations avec les Comores","mots":["comores","comorien*","anjouan"]},
+  "mobilisation":{"nom":"Conflits et mobilisations","mots":["greve","syndicat","manifest*","mobilisation sociale","blocage*"]}}}
+}

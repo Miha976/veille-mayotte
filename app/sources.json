@@ -1,0 +1,9 @@
+[
+ {"id":"jdm","nom":"Le Journal de Mayotte","type":"rss","url":"https://lejournaldemayotte.yt/feed/","famille":"Presse locale","local":true,"actif":true,"note":"Flux vérifié le 24/12/2026"},
+ {"id":"mhebdo","nom":"Mayotte Hebdo","type":"rss","url":"https://www.mayottehebdo.com/feed/","famille":"Presse locale","local":true,"actif":true,"note":"Flux vérifié le 24/12/2026"},
+ {"id":"kwezi","nom":"L'info Kwezi","type":"rss","url":"https://www.linfokwezi.fr/feed/","famille":"Presse locale","local":true,"actif":true,"note":"Flux vérifié le 24/12/2026"},
+ {"id":"hal","nom":"HAL (publications scientifiques)","type":"hal","url":"https://api.archives-ouvertes.fr/search/?q=title_t:Mayotte&sort=producedDate_tdate+desc&rows=100&fl=title_s,uri_s,abstract_s,producedDate_s,authFullName_s&wt=json","famille":"Recherche","local":false,"actif":true,"note":"API publique, à confirmer au premier lancement"},
+ {"id":"gnews","nom":"Google Actualités : Mayotte","type":"rss","url":"https://news.google.com/rss/search?q=Mayotte&hl=fr&gl=FR&ceid=FR:fr","famille":"Presse nationale","local":false,"actif":false,"note":"Désactivé : le robots.txt du site refuse les robots. À toi de décider."},
+ {"id":"insee","nom":"Insee Mayotte","type":"manuel","url":"https://www.insee.fr/fr/statistiques/4632225","famille":"Statistique publique","local":true,"actif":true,"note":"Pas de flux trouvé : ajout manuel par URL"},
+ {"id":"manuel","nom":"Ajouts manuels","type":"manuel","url":"","famille":"Ma bibliothèque","local":true,"actif":true,"note":"Documents ajoutés à la main"}
+]

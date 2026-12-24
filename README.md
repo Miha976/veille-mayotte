@@ -1,0 +1,49 @@
+# Veille Mayotte
+
+Agrégateur de flux web pour la recherche en sciences humaines et sociales sur Mayotte.
+FastAPI, SQLite et une page HTML sans étape de build.
+
+## Lancer
+
+    python3 -m venv .venv
+    source .venv/bin/activate        # Windows : .venv\Scripts\activate
+    pip install -r requirements.txt
+    uvicorn app.main:app
+
+Ouvrir http://localhost:8000. Le premier relevé part au démarrage, puis toutes les heures.
+La documentation de l'API est sur http://localhost:8000/docs.
+
+## Comment l'organisation fonctionne
+
+1. **Classement** (`app/classement.py`) : chaque article reçoit un axe et un thème selon les mots de
+   `app/taxonomie.json`. Un mot compte 3 dans le titre, 2 dans les catégories du flux, 1 dans le résumé.
+   Les mots reconnus sont affichés sous l'article.
+2. **Regroupement** : TF-IDF et similarité cosinus sur 4 jours glissants, pour rapprocher
+   les articles de plusieurs médias sur un même événement (`SEUIL_DOSSIER`).
+3. **À trier** : articles sans thème reconnu, ou dont l'axe pèse moins de la moitié des points.
+   Une correction manuelle n'est jamais écrasée.
+
+Après avoir modifié la taxonomie, redémarrer puis utiliser « Réappliquer la taxonomie » dans Sources.
+Dans la taxonomie, `migrat*` reconnaît tous les mots qui commencent ainsi ; sans étoile, le mot entier
+(et son pluriel simple) est exigé. Les accents sont ignorés.
+
+## Réglages (variables d'environnement)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `VEILLE_DB` | `data/veille.db` | Fichier SQLite |
+| `VEILLE_INTERVALLE_MIN` | `60` | Minutes entre deux relevés, `0` pour désactiver |
+| `VEILLE_HOTES` | `localhost,127.0.0.1,testserver` | Noms d'hôte acceptés |
+
+## Limites
+
+- Application prévue pour une seule personne, en local : **il n'y a pas de connexion**. Ajouter une
+  authentification avant toute mise en ligne.
+- Seuls le titre, le lien et un extrait de 320 caractères sont conservés, pas les articles entiers.
+- Un flux ne donne que ses derniers articles : l'historique se constitue à partir du premier lancement.
+- La taxonomie a été réglée sur une cinquantaine d'articles ; elle est à enrichir avec l'usage.
+
+## Tests et démo
+
+    pip install pytest && python -m pytest
+    python -m demo.construire        # produit demo/index.html, sans serveur
