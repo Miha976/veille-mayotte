@@ -231,3 +231,13 @@ def test_pdf_illisible(monkeypatch):
         monkeypatch.setattr(web, "telecharger", lambda u, maxi=0: (u, corps))
         with pytest.raises(web.Illisible, match=mot):
             web.texte_pdf("https://hal.science/x.pdf")
+
+
+def test_auteurs(dedans, monkeypatch):
+    base = {"resume": "", "date": "2020-01-01", "theme": "eau", "sur": True}
+    monkeypatch.setattr(corpus, "publics", lambda: [{**base, "id": "a", "url": "https://h.fr/a", "titre": "Eau", "source": "HAL", "auteurs": "Fabien Liénard, Sami Zlitni"},
+                                                    {**base, "id": "b", "url": "https://h.fr/b", "titre": "Eau", "source": "Kwezi", "auteurs": "Rédaction"}])
+    a = {x["id"]: x for x in dedans.get("/api/tout").json()["articles"]}
+    assert a["a"]["auteurs"] == "Fabien Liénard, Sami Zlitni"
+    d = corpus.dossier("eau")
+    assert "Fabien Liénard et Sami Zlitni, HAL" in d and "Rédaction" not in d
