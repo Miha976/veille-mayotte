@@ -170,11 +170,13 @@ PAGES.ranger=async id=>{const n=tour,l=aRanger().filter(a=>!passe.has(a.id)),a=i
     try{await api('PUT','etiquettes/'+a.id,{theme:t,etiquettes:$('et').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),auteur:moi()});await recharger();id?aller('articles'):await montrer();dire('Rangé dans « '+D.themes[t].nom+' ».',async()=>{await api('PUT','etiquettes/'+a.id,{...av,auteur:moi()});await recharger();await montrer();dire('Annulé.')})}catch(e){dire(e.message)}};
   if($('passer'))$('passer').onclick=()=>{passe.add(a.id);montrer()}};
 const plier=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// Début de mot : « eau » ne doit pas trouver « réseau ».
+const enMots=s=>' '+plier(s).replace(/[^a-z0-9]+/g,' ');
 const etude=a=>/^(HAL|Insee|Ajouts manuels)/.test(a.source);
 let choixArt={mot:'',theme:'',genre:'presse',n:15};
 PAGES.articles=()=>{const c=choixArt;c.n=15;
   V.innerHTML=`<h1>Lire les articles</h1><div class="deux" role="group" aria-label="Type">${[['presse','Presse'],['etude','Études'],['','Tout']].map(([k,n])=>`<button data-g="${k}">${n}</button>`).join('')}</div><label for="ch">Chercher un mot<input id="ch" type="search" value="${esc(c.mot)}"></label><label for="tt">Thème<select id="tt">${optThemes(c.theme).replace('Choisir un thème','Tous les thèmes')}</select></label><p id="nb" class="aide" role="status"></p><div id="res"></div>`;
-  const rendre=()=>{const m=plier(c.mot).split(/\s+/).filter(Boolean),tous=D.articles.filter(a=>(!c.theme||a.theme===c.theme)&&m.every(x=>plier([a.titre,a.resume,a.source,D.themes[a.theme]?.nom,...a.etiquettes].join(' ')).includes(x))),l=tous.filter(a=>!c.genre||(c.genre==='etude')===etude(a));
+  const rendre=()=>{const m=enMots(c.mot).trim().split(' ').filter(Boolean),tous=D.articles.filter(a=>(!c.theme||a.theme===c.theme)&&m.every(x=>enMots([a.titre,a.resume,a.source,D.themes[a.theme]?.nom,...a.etiquettes].join(' ')).includes(' '+x))),l=tous.filter(a=>!c.genre||(c.genre==='etude')===etude(a));
     V.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===c.genre));$('nb').textContent=l.length?pl(l.length,'résultat'):tous.length?`Rien ici, mais ${pl(tous.length,'résultat')} dans « Tout ».`:'Rien trouvé. Essaie un autre mot.';
     $('res').innerHTML=l.slice(0,c.n).map(a=>`<div class="art"><h3><a href="${lien(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.titre)}</a></h3><p class="aide">${esc(a.source)}, ${quand(a.date)}${D.themes[a.theme]?' · '+esc(D.themes[a.theme].nom):''}</p>${a.resume?`<p>${esc(a.resume)}</p>`:''}${a.etiquettes.map(e=>`<span class="etq">${esc(e)}</span>`).join('')}<div><button class="lien" data-va="ranger/${a.id}">Changer le thème ou les étiquettes</button></div></div>`).join('')+(l.length>c.n?'<div class="rang"><button class="non" id="plusart">Voir plus d’articles</button></div>':'');
     if($('plusart'))$('plusart').onclick=()=>{c.n+=15;rendre()}};

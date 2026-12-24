@@ -86,11 +86,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 40px;color:var(--mute
 const $=i=>document.getElementById(i),DEMO=window.DEMO,SITE=DEMO?.mode==='site',CLE='veille-mayotte';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const plier=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/’/g,"'").toLowerCase();
+// On cherche le début des mots : « eau » ne doit pas trouver « réseau ».
+const enMots=s=>' '+plier(s).replace(/[^a-z0-9]+/g,' '),motsDe=s=>enMots(s).trim().split(' ').filter(Boolean);
 const lien=u=>/^https?:\/\//i.test(u)?u:'#';
 const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))||{}}catch{return{}}};
 const garder=o=>{try{localStorage.setItem(CLE,JSON.stringify({...lire(),...o}))}catch{}};
 const VUES={themes:'Thèmes',rapports:'Rapports',selection:'Ma sélection',sources:'Sources'};
-let D={articles:[],sources:[],taxonomie:{}},pret=false,tousOuverts=new Set(),ouverts=new Set(),minuterie;
+let D={articles:[],sources:[],taxonomie:{}},pret=false,montres=new Map(),ouverts=new Set(),minuterie;
 const GENRES={presse:'Presse',recherche:'Recherche','':'Tout'};
 const f={vue:'themes',genre:'presse',rapport:'',rjours:365,theme:'',source:'',jours:'',du:'',au:'',q:''};
 const api=async(m,u,c)=>{const r=await fetch(u,{method:m,headers:c?{'Content-Type':'application/json'}:{},body:c&&JSON.stringify(c)});
@@ -127,10 +129,10 @@ function bornes(){
   if(f.jours==='choix')return[f.du,f.au].sort((a,b)=>a&&b?(a<b?-1:1):0);
   if(!f.jours)return['',''];const d=ref();return[cleJour(new Date(d.getFullYear(),d.getMonth(),d.getDate()-f.jours+1)),'']}
 function filtrer({theme=f.theme,genre=parGenre()?f.genre:''}={}){
-  const mots=plier(f.q).split(/\s+/).filter(Boolean),[du,au]=bornes();
+  const mots=motsDe(f.q),[du,au]=bornes();
   return D.articles.filter(a=>(!genre||genreS(a.source)===genre)&&(!f.source||a.source===f.source)&&dansTheme(a,theme)
     &&(!(du||au)||(a.date&&(!du||cleJour(a.date)>=du)&&(!au||cleJour(a.date)<=au)))
-    &&(!mots.length||(t=>mots.every(m=>t.includes(m)))((a._t??=plier([a.titre,a.resume,a.categories,a.auteurs,nomS(a.source)].join(' ')))+' '+plier(a.note+' '+nomT(a)))))}
+    &&(!mots.length||(t=>mots.every(m=>t.includes(' '+m)))((a._t??=enMots([a.titre,a.resume,a.categories,a.auteurs,nomS(a.source)].join(' ')))+enMots(a.note+' '+nomT(a)))))}
 // Même événement couvert plusieurs fois : une seule entrée, les autres médias dessous.
 function dossiers(l){const m=new Map;for(const a of l){const k=a.dossier!=null&&a.date?'d'+a.dossier:'a'+a.id;m.has(k)?m.get(k).push(a):m.set(k,[a])}return[...m.values()]}
 
@@ -166,8 +168,8 @@ const RENDU={
  themes(){const l=filtrer(),m=new Map;l.forEach(a=>{const k=enAutres(a)?'autres':a.axe+'|'+a.theme;m.has(k)?m.get(k).push(a):m.set(k,[a])});
   if(!l.length)return aucun();
   // « Autres » toujours en dernier.
-  return[...m].sort((a,b)=>(a[0]==='autres')-(b[0]==='autres')||b[1].length-a[1].length).map(([k,v])=>{const au=k==='autres',[x,t]=k.split('|'),g=au?v.map(a=>[a]):dossiers(v),tout=tousOuverts.has(k)||m.size===1;
-   return`<section><h2>${au?'Autres':esc(D.taxonomie[x].themes[t]?.nom||t)} <small>${au?'':esc(D.taxonomie[x].nom)+', '}${pl(v.length,'article')}${au?' à classer':''}</small></h2>${au?'<p class="meta">Aucun thème reconnu, ou plusieurs axes à égalité. Choisis le bon avec « Annoter ou reclasser ».</p>':''}<div class="duo">${g.slice(0,tout?999:4).map(y=>carte(y,au?'autres':'theme')).join('')}</div>${!tout&&g.length>4?`<button class="lien" data-plus="${esc(k)}">Voir les ${g.length-4} autres</button>`:''}</section>`}).join('')},
+  return[...m].sort((a,b)=>(a[0]==='autres')-(b[0]==='autres')||b[1].length-a[1].length).map(([k,v])=>{const au=k==='autres',[x,t]=k.split('|'),g=au?v.map(a=>[a]):dossiers(v),lim=montres.get(k)||(m.size===1?30:4);
+   return`<section><h2>${au?'Autres':esc(D.taxonomie[x].themes[t]?.nom||t)} <small>${au?'':esc(D.taxonomie[x].nom)+', '}${pl(v.length,'article')}${au?' à classer':''}</small></h2>${au?'<p class="meta">Aucun thème reconnu, ou plusieurs axes à égalité. Choisis le bon avec « Annoter ou reclasser ».</p>':''}<div class="duo">${g.slice(0,lim).map(y=>carte(y,au?'autres':'theme')).join('')}</div>${g.length>lim?`<button class="lien" data-plus="${esc(k)}" data-lim="${lim+30}">Voir plus (${g.length-lim} restants)</button>`:''}</section>`}).join('')},
  selection(){const l=filtrer().filter(a=>a.favori);if(!l.length)return rien('Rien ici pour l’instant. Touche l’étoile d’un article pour le garder, l’annoter et citer sa source.');
   return`<div class="barre"><button data-copie="bib">Copier en BibTeX</button><button data-copie="md">Copier en Markdown</button></div><section><h2>${pl(l.length,'référence')}</h2><div class="duo">${l.map(a=>carte([a],'sel')).join('')}</div></section>`},
  sources(){const cs=D.sources.map(s=>`<div class="src"><div><strong>${esc(s.nom)}</strong><p>${esc(s.famille)}, ${pl(s.total,'document')}${s.releve?`, relevé le ${new Date(s.releve).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:''}</p><p>${esc(s.note)}</p>${s.erreur?`<p class="err">${esc(s.erreur)}</p>`:''}</div>
@@ -281,7 +283,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,a')
   if('md'in d){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([versMd(f.rapport)],{type:'text/markdown'}));a.download=`rapport-mayotte-${f.rapport}.md`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return dire('Rapport téléchargé.')}
   if('ia'in d)return copier(consigne(f.rapport)+versMd(f.rapport),b,'Consigne et dossier copiés. Colle-les dans Claude ou une autre IA.');
   if('raz'in d){Object.assign(f,{theme:'',source:'',jours:'',du:'',au:'',q:''});for(const i of['q','jours','source','du1','au1'])$(i).value='';return rendre()}
-  if(d.plus){tousOuverts.add(d.plus);return rendre()}
+  if(d.plus){montres.set(d.plus,+d.lim);return rendre()}
   if('fav'in d){const a=art(b);if(await modifier(a,{favori:!a.favori}))rendre();return}
   if('lire'in d){const a=art(b);if(!a.lu&&await modifier(a,{lu:true}))b.closest('article').classList.add('lu');return}
   if(d.copie){return copier(references(d.copie),b,'Références copiées.')}

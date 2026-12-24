@@ -82,7 +82,7 @@ Chaque rapport a son lien, par exemple `#rapport-eau`.
   authentification avant toute mise en ligne.
 - Seuls le titre, le lien et un extrait de 320 caractères sont conservés, pas les articles entiers.
 - Un flux ne donne que ses derniers articles : l'historique se constitue à partir du premier lancement.
-- La taxonomie a été réglée sur une cinquantaine d'articles ; elle est à enrichir avec l'usage.
+- La taxonomie est à enrichir avec l'usage : environ une étude sur dix reste sans thème reconnu.
 
 ## Tests et démo
 
