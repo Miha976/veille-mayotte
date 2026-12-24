@@ -29,7 +29,7 @@ Pour ajouter un document, compléter `donnees/documents.json` ; pour un flux, `a
    Les mots reconnus sont affichés sous l'article.
 2. **Regroupement** : TF-IDF et similarité cosinus sur 4 jours glissants, pour rapprocher
    les articles de plusieurs médias sur un même événement (`SEUIL_DOSSIER`).
-3. **À trier** : articles sans thème reconnu, ou dont l'axe pèse moins de la moitié des points.
+3. **Thème « Autres »** : articles sans thème reconnu, ou dont l'axe pèse moins de la moitié des points.
    Une correction manuelle n'est jamais écrasée.
 
 Après avoir modifié la taxonomie, redémarrer puis utiliser « Réappliquer la taxonomie » dans Sources.
