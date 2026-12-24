@@ -38,6 +38,10 @@ Sur Vercel, le projet a besoin de :
 | `ATELIER_CODE` | Settings > Environment Variables, 8 caractères ou plus |
 | Crédit IA | AI Gateway ; l'accès se fait par le jeton du projet, sans clé à copier |
 
+L'Atelier relève lui-même les journaux, HAL et les sites ajoutés : à l'ouverture si le dernier relevé a plus de
+trois heures, et deux fois par jour grâce aux tâches programmées de `vercel.json`. Il ne dépend donc pas de GitHub.
+`CRON_SECRET` est facultatif : s'il est défini, Vercel l'envoie et l'adresse `/api/programme` devient privée.
+
 Réglages facultatifs : `ATELIER_PLAFOND_DOLLARS` (20), `ATELIER_MODELE`, `ATELIER_MODELE_RANGEMENT`.
 Le plafond mensuel est calculé par l'application ; le crédit prépayé de Vercel reste la vraie limite.
 Changer `ATELIER_CODE` puis redéployer déconnecte tout le monde.

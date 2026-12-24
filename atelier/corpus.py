@@ -30,6 +30,11 @@ def rapports() -> list[dict]:
     return _fichier("rapports.json")
 
 
+def sources_de_base() -> list[dict]:
+    """Journaux et HAL : les mêmes sources que le site public, lues ici directement."""
+    return [s for s in json.loads((RACINE / "app" / "sources.json").read_text("utf-8")) if s["actif"] and s["type"] != "manuel"]
+
+
 def noms_sources() -> dict:
     return {s["id"]: s["nom"] for s in json.loads((RACINE / "app" / "sources.json").read_text("utf-8"))}
 
@@ -69,10 +74,10 @@ def tous() -> list[dict]:
     return sorted(sortie, key=lambda a: a["date"] or "", reverse=True)
 
 
-def preparer(a: dict, source: str, auteur: str = "") -> dict:
+def preparer(a: dict, source: str, auteur: str = "", ajoute: bool = True) -> dict:
     k = classer(a["titre"], a.get("resume", ""), a.get("categories", ""))
     return {"url": a["url"], "titre": a["titre"], "resume": a.get("resume", ""), "date": a.get("date"), "source": source,
-            "theme": k["theme"], "sur": k["confiance"] >= .5, "ajoute": True, "auteur": auteur}
+            "theme": k["theme"], "sur": k["confiance"] >= .5, "ajoute": ajoute, "auteur": auteur}
 
 
 _VIDES = set("les des une est sur par aux que qui son ses pour dans avec mayotte comment pourquoi quoi quel quelle quelles quels sont etre faire peut peux veux fait plus moins ile habitants solution solutions numerique".split())

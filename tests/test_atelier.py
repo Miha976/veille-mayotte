@@ -41,7 +41,7 @@ def lignes(r):
 
 def test_acces_ferme(client):
     routes = [(m, r.path.replace("{genre}", "document").replace("{ident}", "x")) for r in serveur.app.routes if getattr(r, "methods", None)
-              for m in r.methods - {"HEAD"} if r.path.startswith("/api/") and r.path not in ("/api/service", "/api/entrer", "/api/sortir")]
+              for m in r.methods - {"HEAD"} if r.path.startswith("/api/") and r.path not in ("/api/service", "/api/entrer", "/api/sortir", "/api/programme")]
     assert len(routes) == 13
     for m, p in routes:
         assert client.request(m, p, json={}).status_code == 401, (m, p)
@@ -131,7 +131,7 @@ def test_ajout_article_flux_et_adresses_internes(dedans, monkeypatch):
     a = dedans.post("/api/analyser", json={"url": "s.fr/article"}).json()
     assert (a["titre"], a["flux"], a["connu"]) == ("L'école", "https://s.fr/feed", False)
     r = dedans.post("/api/ajouter", json={"genre": "flux", "url": a["flux"], "titre": "Site"}).json()
-    assert r["nouveaux"] == 1 and dedans.post("/api/relever").json()["nouveaux"] == 0
+    assert r["nouveaux"] == 1
     art = dedans.post("/api/ajouter", json={"genre": "article", "url": "https://s.fr/2", "titre": "Le chômage", "date": "2026-01-02"}).json()["id"]
     assert {x["titre"] for x in dedans.get("/api/tout").json()["articles"]} >= {"Peche a Mayotte", "Le chômage"}
     dedans.put(f"/api/article/{art}/etat", json={"supprime": True})
@@ -143,3 +143,35 @@ def test_redirection_interne_refusee(monkeypatch):
     monkeypatch.setattr(web.socket, "getaddrinfo", lambda h, p: [(0, 0, 0, "", ("127.0.0.1" if h == "127.0.0.1" else "93.184.216.34", 0))])
     with pytest.raises(web.Illisible, match="pas accessible"):
         web.telecharger("https://site.fr/", c)
+
+
+def test_releve_automatique(dedans, monkeypatch):
+    rss = lambda n: f'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title><item><title>Article {n}</title><link>https://s.fr/{n}</link></item><item><title>Connu</title><link>https://j.yt/eau</link></item></channel></rss>'.encode()
+    hal = json.dumps({"response": {"docs": [{"title_s": ["Le lagon de Mayotte"], "uri_s": "https://hal.science/hal-9", "producedDate_s": "2020"}]}}).encode()
+    vus = []
+
+    def faux(url, client=None):
+        vus.append(url)
+        if "mayottehebdo" in url:
+            raise web.Illisible("Le site ne répond pas pour le moment.")
+        return url, hal if "archives-ouvertes" in url else rss(url.split("/")[2])
+    monkeypatch.setattr(web, "telecharger", faux)
+    monkeypatch.setattr(corpus, "publics", lambda: [{"id": corpus.cle("https://j.yt/eau"), "url": "https://j.yt/eau", "titre": "Connu", "resume": "", "date": None, "source": "JDM", "theme": None, "sur": False}])
+    assert dedans.post("/api/relever").json() == {"nouveaux": 3, "fait": True}
+    t = dedans.get("/api/tout").json()
+    assert len(vus) == 4 and list(t["releve"]["erreurs"]) == ["Mayotte Hebdo"] and len(t["articles"]) == 4
+    assert next(a for a in t["articles"] if "lagon" in a["titre"])["date"].startswith("2020-01-01")
+    # Trop tôt : personne ne relance, ni l'ouverture, ni la tâche programmée, ni le bouton.
+    for appel in (lambda: dedans.post("/api/relever"), lambda: dedans.get("/api/programme"), lambda: dedans.post("/api/relever?force=true")):
+        assert appel().status_code == 200 and len(vus) == 4
+    # Trois heures plus tard, la tâche programmée passe, sans doublon, et un article supprimé ne revient pas.
+    ident = corpus.cle("https://hal.science/hal-9")
+    dedans.put(f"/api/article/{ident}/etat", json={"supprime": True})
+    with stockage.connexion() as sql:
+        sql("UPDATE objets SET maj=? WHERE genre='etat'", ("2020-01-01T00:00:00.000000+00:00",))
+    dedans.cookies.clear()
+    assert dedans.get("/api/programme").json() == {"ok": True} and len(vus) == 8
+    assert len(corpus.tous()) == 3
+    monkeypatch.setenv("CRON_SECRET", "secret-de-test")
+    assert dedans.get("/api/programme").status_code == 401
+    assert dedans.get("/api/programme", headers={"authorization": "Bearer secret-de-test"}).status_code == 200

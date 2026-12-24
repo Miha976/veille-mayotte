@@ -101,6 +101,24 @@ def ecrire(genre: str, ident: str, contenu: dict, attendu: str | None = None) ->
     return maj
 
 
+def ajouter_lot(genre: str, objets: dict[str, dict]) -> int:
+    """Ajoute plusieurs objets d'un coup, sans jamais toucher à ceux qui existent déjà."""
+    maj, n = maintenant(), 0
+    with connexion() as sql:
+        for ident, contenu in objets.items():
+            n += sql("INSERT INTO objets(genre,id,contenu,maj) VALUES(?,?,?,?) ON CONFLICT(genre,id) DO NOTHING",
+                     (genre, ident, json.dumps(contenu, ensure_ascii=False), maj)).rowcount
+    return n
+
+
+def reserver(genre: str, ident: str, avant: str) -> bool:
+    """Vrai pour un seul appelant si l'objet n'a pas été touché depuis `avant` : évite deux relevés simultanés."""
+    with connexion() as sql:
+        return sql("""INSERT INTO objets(genre,id,contenu,maj) VALUES(?,?,'{}',?)
+                      ON CONFLICT(genre,id) DO UPDATE SET maj=excluded.maj WHERE objets.maj<?""",
+                   (genre, ident, maintenant(), avant)).rowcount == 1
+
+
 def corbeille(genre: str, ident: str, supprime: bool) -> bool:
     with connexion() as sql:
         return sql("UPDATE objets SET supprime=? WHERE genre=? AND id=?", (int(supprime), genre, ident)).rowcount == 1

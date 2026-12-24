@@ -4,7 +4,8 @@ import hmac
 import json
 import os
 import time
-from datetime import date as Jour
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date as Jour, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -14,7 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.base import url_canonique
-from app.collecte import lire_flux
+from app.collecte import lire_flux, lire_hal
 
 from . import corpus, ia, stockage, web
 
@@ -117,7 +118,8 @@ prive = [Depends(entree)]
 def tout():
     return {"articles": corpus.tous(), "themes": {t: {"axe": corpus.TAXONOMIE[a]["nom"], "nom": n} for t, (a, n) in corpus.THEMES.items()},
             "documents": [{k: d.get(k) for k in ("id", "maj", "titre", "auteur", "sorte")} for d in stockage.lister("document")],
-            "discussions": stockage.lister("discussion"), "sources": stockage.lister("source"),
+            "discussions": stockage.lister("discussion"), "sources": stockage.lister("source"), "suivis": [s["nom"] for s in corpus.sources_de_base()],
+            "releve": {k: v for k, v in (stockage.lire("etat", "releve") or {}).items() if k in ("quand", "erreurs")},
             "budget": {"depense": round(stockage.depense(ia.mois()), 2), "plafond": ia.PLAFOND}}
 
 
@@ -206,36 +208,76 @@ def ajouter(a: Ajout):
     if a.genre == "flux":
         web.verifier_hote(url)
         stockage.ecrire("source", ident, {"nom": a.titre, "url": url, "auteur": a.auteur, "releve": None, "erreur": None})
-        return {"id": ident, **relever(ident)}
+        return {"id": ident, "nouveaux": _relever([stockage.lire("source", ident)])[0]}
     art = {"url": url, "titre": a.titre, "resume": a.resume, "date": f"{a.date}T00:00:00+00:00" if a.date else None}
     stockage.ecrire("article", ident, corpus.preparer(art, a.site or urlsplit(url).netloc, a.auteur))
     return {"id": ident}
 
 
+PERIODE = timedelta(hours=3)
+
+
+def _lire_source(s: dict) -> dict:
+    try:
+        corps = web.telecharger(s["url"])[1]
+        return {"s": s, "articles": lire_hal(json.loads(corps)) if s.get("type") == "hal" else lire_flux(corps)[:60]}
+    except web.Illisible as e:
+        return {"s": s, "erreur": str(e)}
+    except (ValueError, KeyError, TypeError):
+        return {"s": s, "erreur": "La réponse de ce site n'est pas lisible."}
+
+
+def _relever(sources: list[dict]) -> tuple[int, dict]:
+    """Lit les sources en parallèle. Une source en panne n'arrête pas les autres."""
+    connus = {a["id"] for a in corpus.publics()}
+    nouveaux, erreurs = 0, {}
+    with ThreadPoolExecutor(8) as ex:
+        resultats = list(ex.map(_lire_source, sources))
+    for r in resultats:
+        s, lot = r["s"], {}
+        for a in r.get("articles", []):
+            try:
+                a["url"] = url_canonique(a["url"])
+            except ValueError:
+                continue
+            k = corpus.cle(a["url"])
+            if a["titre"] and k not in connus:
+                connus.add(k)
+                lot[k] = corpus.preparer(a, s["nom"], ajoute="type" not in s)
+        nouveaux += stockage.ajouter_lot("article", lot) if lot else 0
+        if "erreur" in r:
+            erreurs[s["nom"]] = r["erreur"]
+        if "type" not in s:  # site ajouté dans l'Atelier : son état est gardé avec lui
+            stockage.ecrire("source", s["id"], {**s, "erreur": r.get("erreur"), "releve": s.get("releve") if "erreur" in r else stockage.maintenant()})
+    return nouveaux, erreurs
+
+
+def relever_tout(force: bool = False) -> dict:
+    """Relève tout si le dernier passage date de plus de trois heures, ou sur demande (une minute d'écart au moins)."""
+    attente = timedelta(minutes=1) if force else PERIODE
+    avant = (datetime.now(timezone.utc) - attente).isoformat(timespec="microseconds")
+    if not stockage.reserver("etat", "releve", avant):
+        return {"nouveaux": 0, "fait": False}
+    nouveaux, erreurs = _relever(corpus.sources_de_base() + stockage.lister("source"))
+    stockage.ecrire("etat", "releve", {"quand": stockage.maintenant(), "nouveaux": nouveaux, "erreurs": erreurs})
+    return {"nouveaux": nouveaux, "fait": True}
+
+
 @app.post("/api/relever", dependencies=prive)
-def relever(ident: str | None = None):
-    """Lit les sites ajoutés dans l'Atelier. Un site en panne n'arrête pas les autres."""
-    connus = {a["id"] for a in corpus.publics()} | {a["id"] for s in (False, True) for a in stockage.lister("article", supprime=s)}
-    nouveaux = 0
-    for s in stockage.lister("source"):
-        if ident and s["id"] != ident:
-            continue
-        try:
-            for a in lire_flux(web.telecharger(s["url"])[1])[:60]:
-                try:
-                    a["url"] = url_canonique(a["url"])
-                except ValueError:
-                    continue
-                k = corpus.cle(a["url"])
-                if k not in connus and a["titre"]:
-                    stockage.ecrire("article", k, corpus.preparer(a, s["nom"]))
-                    connus.add(k)
-                    nouveaux += 1
-            s.update(releve=stockage.maintenant(), erreur=None)
-        except (web.Illisible, ValueError) as e:
-            s["erreur"] = str(e)
-        stockage.ecrire("source", s["id"], s)
-    return {"nouveaux": nouveaux}
+def relever(force: bool = False):
+    return relever_tout(force)
+
+
+@app.get("/api/programme")
+def programme(req: Request):
+    """Appelé deux fois par jour par Vercel. Sans CRON_SECRET, l'adresse est ouverte mais sans risque :
+    elle ne renvoie rien et ne peut pas déclencher plus d'un relevé toutes les trois heures."""
+    secret = os.environ.get("CRON_SECRET")
+    if secret and not hmac.compare_digest(req.headers.get("authorization", "").encode(), f"Bearer {secret}".encode()):
+        raise HTTPException(401, "Demande refusée.")
+    if stockage.disponible():
+        relever_tout()
+    return {"ok": True}
 
 
 class Etiquette(BaseModel):

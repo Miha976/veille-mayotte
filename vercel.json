@@ -1,8 +1,23 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)donnees/archive.json'",
   "functions": {
-    "atelier/serveur.py": { "maxDuration": 180, "excludeFiles": "{tests/**,demo/**,web/**,site/**}" }
-  }
+    "atelier/serveur.py": {
+      "maxDuration": 180,
+      "excludeFiles": "{tests/**,demo/**,web/**,site/**}"
+    }
+  },
+  "crons": [
+    {
+      "path": "/api/programme",
+      "schedule": "40 3 * * *"
+    },
+    {
+      "path": "/api/programme",
+      "schedule": "40 14 * * *"
+    }
+  ]
 }
