@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Atelier Mayotte</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rethink+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071f24);--ink:light-dark(#0c2529,#e6f3f2);--mute:light-dark(#4a6367,#a3bfc0);--line:light-dark(#cbdada,#24484f);--soft:light-dark(#e9f5f4,#0e2f36);--lagon:light-dark(#00616b,#0a5a66);--lien:light-dark(#00616b,#7fdcd8);--ylang:#ffd338}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Rethink Sans",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:820px;margin:auto;padding-inline:max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+input,select,textarea{width:100%;min-height:52px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:10px 14px}textarea{min-height:130px;resize:vertical}
+:focus-visible{outline:3px solid var(--ylang);outline-offset:2px}a{color:var(--lien)}
+header{background:var(--lagon);color:#fff}header .w{display:flex;justify-content:space-between;align-items:center;min-height:68px;gap:12px}
+header b{font-size:22px}header button{background:#fff;color:#00454d;border-radius:8px;min-height:48px;padding:0 18px;font-weight:600}
+main{padding-block:26px 40px}h1{font-size:30px;line-height:1.15;margin:0 0 8px}h2{font-size:22px;line-height:1.25;margin:34px 0 8px}h3{font-size:19px;margin:24px 0 6px}p{margin:8px 0}
+.aide{color:var(--mute)}.gros{display:grid;gap:12px;margin-top:20px}
+.gros button,.choix button{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:12px;padding:16px;line-height:1.3}
+.gros button:hover,.choix button:hover{border-color:var(--lien)}.gros b{display:block;font-size:20px}.gros span span{color:var(--mute);font-size:16px}
+.gros svg{width:40px;height:40px;fill:none;stroke:var(--lien);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.choix{display:grid;gap:10px;margin:14px 0}.choix button{display:block;font-weight:500;padding:14px 16px}.choix small{display:block;color:var(--mute);font-weight:400;font-size:16px}
+.oui{background:var(--lagon);color:#fff;border-radius:8px;min-height:56px;padding:0 26px;font-weight:600}.non{border:2px solid var(--lien);color:var(--lien);border-radius:8px;min-height:56px;padding:0 20px;font-weight:600}
+.rang{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}.lien{color:var(--lien);text-decoration:underline;text-underline-offset:3px;min-height:48px;padding:0;text-align:left}
+label{display:block;font-weight:600;margin-top:18px}label .aide{font-weight:400;display:block;font-size:16px}label input,label textarea,label select{margin-top:6px;font-weight:400}
+.liste{list-style:none;padding:0;margin:8px 0}.liste li{border-top:1px solid var(--line)}.liste button{width:100%;text-align:left;padding:14px 0;min-height:60px;line-height:1.35}.liste small{display:block;color:var(--mute);font-size:15px}
+.msg{padding:14px 18px;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.moi{background:var(--soft);margin-left:8%}.ia{border:1px solid var(--line)}.msg .qui{font-size:15px;color:var(--mute);margin:0}
+.carte{border:2px solid var(--line);border-radius:12px;padding:18px;margin:16px 0}.etq{display:inline-block;background:var(--soft);border-radius:6px;padding:3px 10px;margin:4px 6px 0 0;font-size:16px}
+.info{background:var(--soft);border-radius:10px;padding:14px 18px}.erreur{border:2px solid light-dark(#b3261e,#ffb4a9);border-radius:10px;padding:12px 16px}
+.doc{overflow-wrap:anywhere}.doc h1{margin-top:6px}.doc li{margin:4px 0}
+.schema{display:grid;gap:8px;margin:14px 0}.schema div{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.schema span{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:16px;line-height:1.3}.schema strong{background:var(--lagon);color:#fff;border-radius:8px;padding:14px;text-align:center}.schema i{text-align:center;font-style:normal;color:var(--mute)}
+.attente::after{content:"";display:inline-block;width:.9em;height:.9em;margin-left:.5em;border:3px solid var(--line);border-top-color:var(--lien);border-radius:50%;animation:t 1s linear infinite;vertical-align:-.1em}@keyframes t{to{transform:rotate(1turn)}}
+#mot{position:fixed;inset:auto 16px 16px;margin:auto;max-width:520px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:16px}#mot button{font-weight:700;text-decoration:underline;min-height:44px}
+footer{border-top:1px solid var(--line);padding-block:16px 90px;font-size:16px;color:var(--mute)}footer .rang{margin:0;gap:4px 22px}
+@media(max-width:480px){.rang .oui,.rang .non{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media print{header,footer,#mot,.rang,.outils{display:none!important}:root{color-scheme:light}body{font-size:11pt}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style></head><body>
+<header><div class="w"><b>Atelier Mayotte</b><button id="accueil" hidden>Accueil</button></div></header>
+<main class="w" id="vue" tabindex="-1" style="outline:0"><p class="attente">Ouverture</p></main>
+<footer><div class="w" id="pied" hidden></div></footer>
+<div id="mot" role="status" hidden><span></span><button hidden>Annuler</button></div>
+<script>{
+const $=i=>document.getElementById(i),V=$('vue');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const lien=u=>/^https?:\/\//i.test(u)?esc(u):'#';
+const memo={get:k=>{try{return localStorage.getItem('atelier-'+k)||''}catch{return''}},set:(k,v)=>{try{localStorage.setItem('atelier-'+k,v)}catch{}}};
+let D=null,minuteur,annuler,tour=0;
+const moi=()=>memo.get('prenom');
+const quand=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'sans date';
+const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
+async function api(m,u,c){let r;try{r=await fetch('/api/'+u,{method:m,headers:c?{'Content-Type':'application/json'}:{},body:c&&JSON.stringify(c)})}catch{throw Error('Pas de connexion internet. Rien n’est perdu, réessaie dans un instant.')}
+  const j=await r.json().catch(()=>({}));if(r.status===401){porte();throw Error('Entre le code pour continuer.')}
+  if(!r.ok){const e=Error(typeof j.detail==='string'?j.detail:'Vérifie ce que tu as écrit, puis réessaie.');e.statut=r.status;throw e}return j}
+function dire(t,retour){$('mot').firstElementChild.textContent=t;const b=$('mot').lastElementChild;b.hidden=!retour;annuler=retour;$('mot').hidden=false;clearTimeout(minuteur);minuteur=setTimeout(()=>$('mot').hidden=true,retour?9000:4000)}
+$('mot').lastElementChild.onclick=async()=>{const a=annuler;$('mot').hidden=true;try{await a()}catch(e){dire(e.message)}};
+
+// ---- Texte mis en forme : tout est échappé d'abord, seuls quelques signes sont interprétés ----
+function enligne(s){return esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,t,u)=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[\s(])\*([^*\s][^*]*)\*/g,'$1<em>$2</em>')}
+function schema(b){const v=k=>(b.match(new RegExp('^'+k+'\\s*:(.*)$','mi'))?.[1]||'').split('|').map(x=>x.trim()).filter(Boolean),r=l=>`<div>${l.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`;
+  const p=v('probl[eè]me');return p.length?`<div class="schema"><i>Causes possibles</i>${r(v('causes'))}<i>↓</i><strong>${esc(p[0])}</strong><i>↓</i>${r(v('cons[eé]quences'))}<i>Conséquences possibles</i></div>`:''}
+function md(t){const o=[];let l=null;const fin=()=>{if(l){o.push(`</${l}>`);l=null}};
+  t=String(t).replace(/```schema\n([\s\S]*?)```/g,(_,b)=>'\u0001'+btoa(unescape(encodeURIComponent(b)))+'\n');
+  for(const x of t.split('\n')){let m;
+    if(x[0]==='\u0001'){fin();o.push(schema(decodeURIComponent(escape(atob(x.slice(1))))))}
+    else if(m=x.match(/^(#{1,4})\s+(.*)/)){fin();const n=Math.min(m[1].length,3);o.push(`<h${n}>${enligne(m[2])}</h${n}>`)}
+    else if(m=x.match(/^\s*(?:[-*]|(\d+)[.)])\s+(.*)/)){const k=m[1]?'ol':'ul';if(l!==k){fin();o.push(m[1]>1?`<ol start="${+m[1]}">`:`<${k}>`);l=k}o.push(`<li>${enligne(m[2])}</li>`)}
+    else if(!x.trim())continue;else{fin();o.push(`<p>${enligne(x)}</p>`)}}
+  fin();return o.join('')}
+
+// ---- Navigation : une page à la fois, le bouton Retour du téléphone fonctionne ----
+const PAGES={};
+const aller=h=>{location.hash===('#'+h)?montrer():location.hash=h};
+async function montrer(){const n=++tour,[p,...a]=location.hash.slice(1).split('/');const f=PAGES[p]||PAGES.accueil;$('accueil').hidden=f===PAGES.accueil;
+  try{if(!D)D=await api('GET','tout');if(n!==tour)return;await f(...a)}catch(e){if(n===tour&&e.message!=='Entre le code pour continuer.')V.innerHTML=`<p class="erreur">${esc(e.message)}</p><div class="rang"><button class="oui" data-va="accueil">Revenir à l’accueil</button></div>`}
+  if(n===tour){pied();scrollTo(0,0)}}
+const recharger=async()=>{D=await api('GET','tout')};
+$('accueil').onclick=()=>aller('accueil');addEventListener('hashchange',montrer);
+function pied(){const b=D?.budget;$('pied').hidden=!D;if(D)$('pied').innerHTML=`<div class="rang"><button class="lien" data-va="corbeille">Corbeille</button><button class="lien" data-va="sites">Sites suivis</button><a class="lien" style="display:inline-flex;align-items:center" href="https://miha976.github.io/veille-mayotte/" target="_blank" rel="noopener">Site de veille</a><button class="lien" data-sortir>Se déconnecter</button></div><p>Budget IA du mois : ${b.depense.toFixed(2).replace('.',',')} $ sur ${b.plafond} $.</p>`}
+
+function porte(){D=null;$('pied').hidden=true;$('accueil').hidden=true;tour++;
+  V.innerHTML=`<h1>Bienvenue</h1><p>Cet espace est privé. Entre le code qu’on t’a donné.</p><form id="fcode"><label for="prenom">Ton prénom<input id="prenom" autocomplete="given-name" maxlength="40" value="${esc(moi())}" required></label><label for="code">Le code<input id="code" type="password" autocomplete="current-password" required></label><label style="font-weight:400;display:flex;gap:10px;align-items:center"><input type="checkbox" id="voir" style="width:24px;min-height:24px;margin:0">Montrer le code</label><div class="rang"><button class="oui">Entrer</button></div><p id="err" role="alert"></p></form>`;
+  $('voir').onchange=e=>$('code').type=e.target.checked?'text':'password';
+  $('fcode').onsubmit=async e=>{e.preventDefault();try{memo.set('prenom',$('prenom').value.trim());const r=await fetch('/api/entrer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('code').value})}),j=await r.json();if(!r.ok)throw Error(j.detail);await montrer();releverSiVieux()}catch(x){$('err').className='erreur';$('err').textContent=x.message}}}
+
+const ICO={q:'M6 8h28v20H18l-8 7v-7H6zM14 16h12M14 21h8',r:'M9 5h16l7 7v23H9zM24 5v8h8M15 29v-6M20 29v-10M25 29v-4',e:'M7 33l3-9L27 7l6 6-17 17zM23 11l6 6',c:'M5 12h13l4 4h13v18H5zM5 12V7h10l3 5',a:'M20 6a14 14 0 100 28 14 14 0 000-28zM20 13v14M13 20h14'};
+const ico=k=>`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
+const aRanger=()=>D.articles.filter(a=>!a.theme||!a.sur);
+PAGES.accueil=()=>{const T=[['question','q','Poser une question','Discuter avec l’IA sur Mayotte'],['rapport','r','Créer un rapport','Un document complet sur un thème'],['ecrire','e','Écrire un document','Lettre, note, projet : l’IA rédige avec toi'],['ranger','c','Ranger les articles',aRanger().length?pl(aRanger().length,'article')+' à classer':'Tout est rangé'],['ajouter','a','Ajouter un article ou un site','Colle un lien, on s’occupe du reste']];
+  V.innerHTML=`<h1>Bonjour${moi()?' '+esc(moi()):''}, que veux-tu faire ?</h1><p class="aide">Essaie sans crainte : tout ce que tu supprimes peut être récupéré.</p><div class="gros">${T.map(([h,i,t,s])=>`<button data-va="${h}">${ico(i)}<span><b>${t}</b><span>${esc(s)}</span></span></button>`).join('')}</div>
+<h2>Nos documents</h2>${D.documents.length?listeDocs(D.documents.slice(0,5))+(D.documents.length>5?'<button class="lien" data-va="documents">Voir tous les documents</button>':''):'<p class="aide">Vos rapports et vos textes apparaîtront ici.</p>'}
+<h2>Nos discussions</h2>${D.discussions.length?listeDisc(D.discussions.slice(0,5))+(D.discussions.length>5?'<button class="lien" data-va="discussions">Voir toutes les discussions</button>':''):'<p class="aide">Vos questions à l’IA apparaîtront ici.</p>'}`};
+const listeDocs=l=>`<ul class="liste">${l.map(d=>`<li><button data-va="doc/${d.id}">${esc(d.titre)}<small>${d.auteur?esc(d.auteur)+', ':''}${quand(d.maj)}</small></button></li>`).join('')}</ul>`;
+const listeDisc=l=>`<ul class="liste">${l.map(d=>`<li><button data-va="question/${d.id}">${esc(d.titre)}<small>${d.auteur?esc(d.auteur)+', ':''}${quand(d.maj)}</small></button></li>`).join('')}</ul>`;
+PAGES.documents=()=>{V.innerHTML='<h1>Nos documents</h1>'+listeDocs(D.documents)};
+PAGES.discussions=()=>{V.innerHTML='<h1>Nos discussions</h1>'+listeDisc(D.discussions)};
+
+// ---- IA : la réponse s'écrit sous les yeux ----
+async function demander(corps,zone){
+  const r=await fetch('/api/ia',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...corps,auteur:moi()})}).catch(()=>{throw Error('Pas de connexion internet. Réessaie dans un instant.')});
+  if(!r.ok){if(r.status===401)porte();const j=await r.json().catch(()=>({}));throw Error(typeof j.detail==='string'?j.detail:'Vérifie ce que tu as écrit.')}
+  const lec=r.body.getReader(),dec=new TextDecoder;let reste='',texte='',fin=null;
+  for(;;){const{done,value}=await lec.read();reste+=dec.decode(value||new Uint8Array,{stream:!done});const L=reste.split('\n');reste=L.pop();
+    for(const x of L){if(!x)continue;const o=JSON.parse(x);if(o.erreur)throw Error(o.erreur);if(o.t){texte+=o.t;zone.classList.remove('attente');zone.innerHTML=md(texte)}if(o.fin)fin=o.fin}
+    if(done)break}
+  if(!fin)throw Error('La réponse a été coupée. Réessaie.');zone.innerHTML=md(fin.texte);await recharger();return fin}
+const IDEES=['Quels sont les problèmes les plus urgents à Mayotte ?','Quelle solution simple pourrait aider pour l’eau ?','Que disent les études sur l’école à Mayotte ?'];
+PAGES.question=async id=>{
+  const fil=id?await api('GET','discussions/'+id):[],d=D.discussions.find(x=>x.id===id);
+  V.innerHTML=`<h1>${id?esc(d?.titre||'Discussion'):'Pose ta question'}</h1>${id?'':'<p class="aide">Écris comme tu parles. L’IA s’appuie sur les articles et les études du site. Elle peut se tromper : vérifie les liens.</p>'}<div id="fil">${fil.map(bulle).join('')}</div>
+${id?'':`<div class="choix">${IDEES.map(i=>`<button data-idee>${i}</button>`).join('')}</div>`}<form id="fq"><label for="q">${id?'Ta suite':'Ta question'}<textarea id="q" required minlength="3" maxlength="4000"></textarea></label><p class="aide">N’écris pas d’informations personnelles sur quelqu’un.</p><div class="rang"><button class="oui">Envoyer</button>${id?'<button type="button" class="non" data-va="question">Nouvelle question</button>':''}</div></form>${id?`<div class="rang"><button class="lien" data-suppr="discussion/${id}">Mettre à la corbeille</button></div>`:''}`;
+  $('q').value=id?'':memo.get('brouillon-q');$('q').oninput=e=>{if(!id)memo.set('brouillon-q',e.target.value)};
+  $('fq').onsubmit=async e=>{e.preventDefault();const t=$('q').value.trim(),b=$('fq').querySelector('.oui'),n=tour;if(b.disabled||t.length<3)return;b.disabled=true;
+    $('fil').insertAdjacentHTML('beforeend',bulle({role:'user',texte:t,auteur:moi()})+'<div class="msg ia"><p class="qui">IA</p><div class="attente" aria-live="polite">Je lis les documents</div></div>');const z=$('fil').lastElementChild.lastElementChild;$('q').value='';z.parentNode.scrollIntoView({block:'nearest'});
+    try{const f=await demander({action:'question',texte:t,discussion:id||null},z);memo.set('brouillon-q','');if(n===tour){if(!id)aller('question/'+f.discussion);else{b.disabled=false;boutonGarder(z.parentNode,f.texte)}}}
+    catch(x){z.parentNode.outerHTML=`<p class="erreur">${esc(x.message)}</p>`;$('q')&&($('q').value=t);b.disabled=false}}};
+let textes=[];
+const bulle=m=>{const i=textes.push(m.texte)-1;return m.role==='user'?`<div class="msg moi"><p class="qui">${esc(m.auteur||'Question')}</p><p style="white-space:pre-wrap">${esc(m.texte)}</p></div>`:`<div class="msg ia"><p class="qui">IA</p>${md(m.texte)}<button class="lien" data-garder="${i}">Garder comme document</button></div>`};
+const boutonGarder=(z,t)=>z.insertAdjacentHTML('beforeend',`<button class="lien" data-garder="${textes.push(t)-1}">Garder comme document</button>`);
+
+PAGES.rapport=t=>{
+  if(!t){const G={};for(const[k,v]of Object.entries(D.themes))(G[v.axe]??=[]).push([k,v.nom]);
+    V.innerHTML=`<h1>Sur quel thème ?</h1><p class="aide">Touche un thème. Tu pourras encore changer d’avis après.</p>${Object.entries(G).map(([a,l])=>`<h2>${esc(a)}</h2><div class="choix">${l.map(([k,n])=>`<button data-va="rapport/${k}">${esc(n)}</button>`).join('')}</div>`).join('')}`;return}
+  if(!D.themes[t])return PAGES.rapport();
+  V.innerHTML=`<h1>Rapport : ${esc(D.themes[t].nom)}</h1><p>L’IA va lire les articles et les études du site, puis écrire un document que vous pourrez corriger. Cela prend environ une minute.</p><label for="plus">Un point à creuser ?<span class="aide">Facultatif. Par exemple : les personnes âgées, le sud de l’île.</span><input id="plus" maxlength="300"></label><div class="rang"><button class="oui" id="go">Créer le rapport</button><button class="non" data-va="rapport">Changer de thème</button></div><div id="sortie" class="doc"></div>`;
+  $('go').onclick=()=>produire({action:'rapport',theme:t,texte:$('plus').value.trim()})};
+async function produire(corps){const b=$('go'),z=$('sortie'),n=tour;if(b.disabled)return;b.disabled=true;z.className='doc attente';z.textContent='L’IA lit les documents puis rédige';
+  try{const f=await demander(corps,z);if(n===tour)aller('doc/'+f.document);dire('Document enregistré.')}catch(x){z.className='';z.innerHTML=`<p class="erreur">${esc(x.message)}</p>`;b.disabled=false}}
+
+const SORTES=[['lettre','Une lettre ou un courriel','À une mairie, une association, une entreprise'],['projet','Une présentation de projet','Pour expliquer une solution que vous imaginez'],['note','Une note','Pour garder et organiser une idée'],['compte-rendu','Un compte rendu','Après une rencontre ou une visite'],['questions','Des questions à poser','Aux habitants ou à un responsable'],['vide','Une page blanche','J’écris moi-même']];
+PAGES.ecrire=s=>{
+  if(!s){V.innerHTML=`<h1>Que veux-tu écrire ?</h1><div class="choix">${SORTES.map(([k,t,d])=>`<button data-va="ecrire/${k}">${t}<small>${d}</small></button>`).join('')}</div>`;return}
+  if(s==='vide'){V.innerHTML=`<h1>Quel titre ?</h1><form id="fv"><label for="tv">Titre du document<input id="tv" required maxlength="200"></label><div class="rang"><button class="oui">Commencer</button></div></form>`;$('fv').onsubmit=async e=>{e.preventDefault();try{const r=await api('POST','documents',{titre:$('tv').value,texte:'',auteur:moi(),sorte:'note'});await recharger();aller('doc/'+r.id+'/modifier')}catch(x){dire(x.message)}};return}
+  const x=SORTES.find(y=>y[0]===s)||SORTES[2];
+  V.innerHTML=`<h1>${x[1]}</h1><label for="idee">Que veux-tu dire ?<span class="aide">Quelques mots suffisent, l’orthographe n’a pas d’importance.</span><textarea id="idee" maxlength="5000"></textarea></label><label for="pour">Pour qui ?<span class="aide">Facultatif. Par exemple : le maire de Sada.</span><input id="pour" maxlength="300"></label><div class="rang"><button class="oui" id="go">Rédiger</button><button class="non" data-va="ecrire">Retour</button></div><p class="aide">Rien n’est envoyé à personne : tu relis et tu corriges d’abord.</p><div id="sortie" class="doc"></div>`;
+  $('idee').value=memo.get('brouillon-'+x[0]);$('idee').oninput=e=>memo.set('brouillon-'+x[0],e.target.value);
+  $('go').onclick=()=>{if($('idee').value.trim().length<3)return dire('Écris d’abord quelques mots.');produire({action:'ecrire',sorte:x[0],texte:$('idee').value.trim(),pour:$('pour').value.trim()})}};
+
+// ---- Lire et corriger un document ----
+PAGES.doc=async(id,mode)=>{const d=await api('GET','documents/'+id);
+  if(mode==='modifier')return corriger(d);
+  if(mode==='avant'){V.innerHTML=`<h1>Versions précédentes</h1><p>La version actuelle sera gardée, rien ne sera perdu.</p><ul class="liste">${d.versions.map((v,i)=>`<li><button data-i="${i}">Version du ${new Date(v.maj).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'})}<small>${esc(v.texte.replace(/[#*]/g,'').slice(0,90))}…</small></button></li>`).join('')||'<li><p>Pas encore d’autre version.</p></li>'}</ul><div class="rang"><button class="non" data-va="doc/${id}">Retour au document</button></div>`;
+    V.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{try{await api('PUT','documents/'+id,{titre:d.titre,texte:d.versions[b.dataset.i].texte,auteur:moi(),maj:d.maj});await recharger();aller('doc/'+id);dire('Ancienne version remise.')}catch(x){dire(x.message)}});return}
+  V.innerHTML=`<div class="rang outils" style="margin-top:0"><button class="oui" data-va="doc/${id}/modifier">Corriger le texte</button><button class="non" data-imprime>Enregistrer en PDF</button><button class="non" data-copie>Copier</button></div><article class="doc">${/^#\s/m.test(d.texte)?'':`<h1>${esc(d.titre)}</h1>`}${d.texte?md(d.texte):'<p class="aide">Ce document est vide.</p>'}</article>
+<section class="outils"><h2>Demander un changement à l’IA</h2><div class="choix"><button data-chg="Rends le texte plus court, garde l’essentiel.">Plus court</button><button data-chg="Rends le texte plus simple à lire, sans mots compliqués.">Plus simple</button><button data-chg="Corrige l’orthographe et la grammaire, sans changer le sens.">Corriger les fautes</button></div><label for="chg">Autre demande<input id="chg" maxlength="1000" placeholder="Ajoute un exemple sur Sada"></label><div class="rang"><button class="oui" id="go">Demander</button></div><div id="sortie" class="doc"></div><p class="aide">L’ancienne version est gardée.</p><div class="rang"><button class="lien" data-va="doc/${id}/avant">Voir les versions précédentes</button><button class="lien" data-suppr="document/${id}">Mettre à la corbeille</button></div></section>`;
+  const chg=async t=>{const n=tour,z=$('sortie');if($('go').disabled)return;$('go').disabled=true;z.className='doc attente';z.textContent='L’IA modifie le document';z.scrollIntoView({block:'center'});try{await demander({action:'ameliorer',document:id,texte:t},z);if(n===tour)await montrer();dire('Document modifié.')}catch(x){z.className='';z.innerHTML=`<p class="erreur">${esc(x.message)}</p>`;$('go').disabled=false}};
+  V.querySelectorAll('[data-chg]').forEach(b=>b.onclick=()=>chg(b.dataset.chg));$('go').onclick=()=>$('chg').value.trim().length<3?dire('Écris ta demande d’abord.'):chg($('chg').value);
+  V.querySelector('[data-imprime]').onclick=()=>{const t=document.title;document.title=d.titre;print();document.title=t};
+  V.querySelector('[data-copie]').onclick=async()=>{try{await navigator.clipboard.writeText(d.texte);dire('Texte copié.')}catch{dire('Copie impossible ici. Utilise « Enregistrer en PDF ».')}}};
+function corriger(d){let maj=d.maj,id=d.id,att,file=Promise.resolve(),sale=false;
+  V.innerHTML=`<label for="t" style="margin-top:0">Titre<input id="t" maxlength="200" value="${esc(d.titre)}"></label><label for="x">Texte<span class="aide">Une ligne qui commence par # est un titre. Un tiret fait une liste.</span><textarea id="x" style="min-height:52vh"></textarea></label><p id="etat" class="aide" role="status">Le texte s’enregistre tout seul.</p><div class="rang"><button class="oui" id="fini">J’ai fini</button></div>`;
+  $('x').value=d.texte;const tx=$('x'),ti=$('t'),et=$('etat');
+  const sauver=()=>file=file.then(async()=>{if(!sale)return;sale=false;const c={titre:ti.value.trim()||'Sans titre',texte:tx.value,auteur:moi()};
+    try{maj=(await api('PUT','documents/'+id,{...c,maj})).maj;et.textContent='Enregistré.'}
+    catch(e){if(e.statut===409){const r=await api('POST','documents',{...c,titre:c.titre.slice(0,180)+' (ma version)',sorte:d.sorte});id=r.id;maj=r.maj;et.textContent='Quelqu’un a modifié ce texte en même temps. Les deux versions sont gardées : tu écris dans « ma version ».'}else{sale=true;et.textContent='Pas encore enregistré : '+e.message}}});
+  const bouge=()=>{sale=true;et.textContent='Enregistrement…';clearTimeout(att);att=setTimeout(sauver,1200)};tx.oninput=ti.oninput=bouge;
+  const quitte=()=>{clearTimeout(att);if(sale)sauver();removeEventListener('hashchange',quitte)};addEventListener('hashchange',quitte);
+  $('fini').onclick=async()=>{clearTimeout(att);await sauver();if(sale)return dire('Le texte n’est pas enregistré. Vérifie ta connexion.');await recharger();aller('doc/'+id)}}
+
+// ---- Ranger, un article à la fois ----
+let passe=new Set(),sugg={};
+const optThemes=s=>{const G={};for(const[k,v]of Object.entries(D.themes))(G[v.axe]??=[]).push(`<option value="${k}" ${s===k?'selected':''}>${esc(v.nom)}</option>`);return'<option value="">Choisir un thème</option>'+Object.entries(G).map(([a,o])=>`<optgroup label="${esc(a)}">${o.join('')}</optgroup>`).join('')};
+PAGES.ranger=async id=>{const n=tour,l=aRanger().filter(a=>!passe.has(a.id)),a=id?D.articles.find(x=>x.id===id):l[0];
+  if(!a){V.innerHTML=`<h1>Tout est rangé</h1><p>${passe.size?'Il reste les articles que tu as passés.':'Merci ! Les nouveaux articles à classer apparaîtront ici.'}</p><div class="rang"><button class="oui" data-va="accueil">Revenir à l’accueil</button>${passe.size?'<button class="non" id="encore">Revoir les articles passés</button>':''}<button class="non" data-va="articles">Chercher un article</button></div>`;if($('encore'))$('encore').onclick=()=>{passe.clear();montrer()};return}
+  V.innerHTML=`<h1>${id?'Étiqueter cet article':'Où ranger cet article ?'}</h1>${id?'':`<p class="aide">Encore ${pl(l.length,'article')}. Tu peux t’arrêter quand tu veux.</p>`}<div class="carte"><b>${esc(a.titre)}</b><p class="aide">${esc(a.source)}, ${quand(a.date)}</p>${a.resume?`<p>${esc(a.resume)}</p>`:''}<a href="${lien(a.url)}" target="_blank" rel="noopener noreferrer">Lire l’article</a></div><div id="prop"><p class="attente">L’IA cherche une proposition</p></div>`;
+  if(!sugg[a.id])try{Object.assign(sugg,await api('POST','suggerer',{ids:id?[a.id]:l.slice(0,6).map(x=>x.id)}))}catch(e){sugg[a.id]={theme:a.theme,etiquettes:[],raison:'',err:e.message}}
+  if(n!==tour)return;const s=sugg[a.id]||{theme:null,etiquettes:[]},th=a.sur&&a.theme||s.theme,et=[...new Set([...a.etiquettes,...s.etiquettes])];
+  $('prop').innerHTML=`${s.err?`<p class="aide">Pas de proposition de l’IA : ${esc(s.err)}</p>`:th?`<p class="info">Proposition : <b>${esc(D.themes[th].nom)}</b>${s.raison?'. '+esc(s.raison):''}</p>`:'<p class="info">L’IA n’a pas trouvé de thème adapté. Choisis si tu en vois un.</p>'}<label for="th">Thème<select id="th">${optThemes(th)}</select></label><label for="et">Étiquettes<span class="aide">Des mots pour retrouver l’article, séparés par des virgules.</span><input id="et" value="${esc(et.join(', '))}" maxlength="300"></label><div class="rang"><button class="oui" id="ok">C’est bon, ranger</button>${id?'':'<button class="non" id="passer">Passer</button>'}</div>`;
+  $('ok').onclick=async()=>{const t=$('th').value;if(!t)return dire('Choisis un thème, ou touche « Passer ».');const av={theme:a.sur?a.theme:null,etiquettes:a.etiquettes};
+    try{await api('PUT','etiquettes/'+a.id,{theme:t,etiquettes:$('et').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,8),auteur:moi()});await recharger();id?aller('articles'):await montrer();dire('Rangé dans « '+D.themes[t].nom+' ».',async()=>{await api('PUT','etiquettes/'+a.id,{...av,auteur:moi()});await recharger();await montrer();dire('Annulé.')})}catch(e){dire(e.message)}};
+  if($('passer'))$('passer').onclick=()=>{passe.add(a.id);montrer()}};
+PAGES.articles=()=>{V.innerHTML=`<h1>Chercher un article</h1><label for="ch">Un mot du titre, un thème ou une étiquette<input id="ch" type="search"></label><div id="res"></div>`;const p=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),r=()=>{const m=p($('ch').value).split(/\s+/).filter(Boolean),l=D.articles.filter(a=>m.every(x=>p([a.titre,a.source,D.themes[a.theme]?.nom,...a.etiquettes].join(' ')).includes(x))).slice(0,30);
+  $('res').innerHTML=l.length?`<ul class="liste">${l.map(a=>`<li><button data-va="ranger/${a.id}">${esc(a.titre)}<small>${esc(a.source)}, ${quand(a.date)}${D.themes[a.theme]?', '+esc(D.themes[a.theme].nom):''}</small>${a.etiquettes.map(e=>`<span class="etq">${esc(e)}</span>`).join('')}</button></li>`).join('')}</ul>`:'<p>Aucun article trouvé.</p>'};$('ch').oninput=r;r()};
+
+// ---- Ajouter ----
+PAGES.ajouter=()=>{V.innerHTML=`<h1>Colle le lien</h1><p class="aide">Sur la page qui t’intéresse, touche Partager puis « Copier le lien ». Reviens ici et colle-le.</p><form id="fa"><label for="u">Le lien<input id="u" inputmode="url" autocomplete="off" required placeholder="https://"></label><div class="rang"><button class="oui">Continuer</button></div></form><div id="suite"></div>`;
+  $('fa').onsubmit=async e=>{e.preventDefault();const b=$('fa').querySelector('button'),z=$('suite'),n=tour;b.disabled=true;z.innerHTML='<p class="attente">Je regarde ce lien</p>';
+    try{const a=await api('POST','analyser',{url:$('u').value.trim()});if(n===tour)confirmer(a)}catch(x){if(n===tour)z.innerHTML=`<p class="erreur">${esc(x.message)}</p>${x.statut===422?'<div class="rang"><button class="non" id="main">Remplir à la main</button></div>':''}`;if($('main'))$('main').onclick=()=>confirmer({genre:'article',url:$('u').value.trim(),titre:'',resume:'',site:'',date:''})}b.disabled=false}};
+function confirmer(a){const z=$('suite');
+  if(a.connu){z.innerHTML='<p class="info">Ce lien est déjà dans l’Atelier. Rien à faire !</p>';return}
+  if(a.genre==='flux'){z.innerHTML=`<div class="carte"><p><b>C’est un site qui publie régulièrement.</b> On peut le suivre : ses nouveaux articles arriveront ici.</p>${a.exemples?.length?`<p class="aide">Derniers articles :</p><ul>${a.exemples.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<label for="nom">Nom du site<input id="nom" maxlength="100"></label><div class="rang"><button class="oui" id="ok">Suivre ce site</button></div></div>`;
+    $('ok').onclick=()=>poster({genre:'flux',url:a.url,titre:$('nom').value.trim()},r=>r.nouveaux?`Site ajouté, avec ${pl(r.nouveaux,'article')}.`:'Site ajouté.','sites');return}
+  z.innerHTML=`<div class="carte"><label for="ti" style="margin-top:0">Titre<input id="ti" maxlength="300" value="${esc(a.titre)}"></label><label for="re">En quelques mots<textarea id="re" maxlength="1000">${esc(a.resume)}</textarea></label><label for="da">Date<span class="aide">Facultatif.</span><input id="da" type="date" value="${esc(a.date)}"></label><div class="rang"><button class="oui" id="ok">Ajouter l’article</button></div></div>${a.flux?`<div class="info"><p>Ce site publie régulièrement. Tu peux aussi le suivre.</p><button class="non" id="suivre">Suivre tout le site</button></div>`:''}`;
+  $('ok').onclick=()=>poster({genre:'article',url:a.url,titre:$('ti').value.trim(),resume:$('re').value.trim(),site:a.site||'',date:$('da').value||null},()=>'Article ajouté.','accueil');
+  if($('suivre'))$('suivre').onclick=async()=>{z.innerHTML='<p class="attente">Je regarde ce site</p>';try{const s=await api('POST','analyser',{url:a.flux});confirmer(s.genre==='flux'?s:a)}catch(x){z.innerHTML=`<p class="erreur">${esc(x.message)}</p>`}}}
+async function poster(c,mot,ou){if((c.titre||'').length<2)return dire('Écris un titre.');const b=$('ok');b.disabled=true;try{const r=await api('POST','ajouter',{...c,auteur:moi()});await recharger();aller(ou);dire(mot(r),async()=>{await api('PUT',(c.genre==='flux'?'source/':'article/')+r.id+'/etat',{supprime:true});await recharger();await montrer();dire('Annulé.')})}catch(x){b.disabled=false;dire(x.message)}}
+PAGES.sites=()=>{V.innerHTML=`<h1>Sites suivis</h1><p>Le Journal de Mayotte, Mayotte Hebdo, L’info Kwezi et HAL sont suivis automatiquement. Voici ceux que vous avez ajoutés.</p>${D.sources.length?`<ul class="liste">${D.sources.map(s=>`<li style="padding:14px 0"><b>${esc(s.nom)}</b><small>${s.releve?'Lu le '+quand(s.releve):'Pas encore lu'}</small>${s.erreur?`<p class="erreur">${esc(s.erreur)}</p>`:''}<button class="lien" style="min-height:48px;padding:0" data-suppr="source/${s.id}">Ne plus suivre</button></li>`).join('')}</ul>`:'<p class="aide">Aucun pour l’instant.</p>'}<div class="rang"><button class="oui" data-va="ajouter">Ajouter un site</button>${D.sources.length?'<button class="non" id="lire">Chercher les nouveautés</button>':''}</div>`;
+  if($('lire'))$('lire').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Lecture en cours…';try{const r=await api('POST','relever');await recharger();await montrer();dire(r.nouveaux?`${r.nouveaux} article${r.nouveaux>1?'s':''} en plus.`:'Rien de nouveau.')}catch(x){b.disabled=false;dire(x.message)}}};
+async function releverSiVieux(){if(D?.sources.some(s=>!s.releve||Date.now()-new Date(s.releve)>108e5))try{await api('POST','relever');await recharger()}catch{}}
+
+const NOMS={document:'Document',discussion:'Discussion',source:'Site suivi',article:'Article'};
+PAGES.corbeille=async()=>{const l=await api('GET','corbeille');V.innerHTML=`<h1>Corbeille</h1><p>Rien n’est effacé pour de bon. Touche un élément pour le récupérer.</p>${l.length?`<ul class="liste">${l.map(o=>`<li><button data-rec="${o.genre}/${esc(o.id)}">${esc(o.nom)}<small>${NOMS[o.genre]}. Toucher pour récupérer</small></button></li>`).join('')}</ul>`:'<p class="aide">La corbeille est vide.</p>'}`};
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  try{if(d.va)aller(d.va);
+    else if('idee'in d){$('q').value=b.textContent;$('q').focus()}
+    else if(d.garder){const t=textes[d.garder],r=await api('POST','documents',{titre:(t.match(/^#+\s*(.+)$/m)?.[1]||t).replace(/[*#[\]]/g,'').split('\n')[0].slice(0,90),texte:t,auteur:moi(),sorte:'note'});await recharger();b.outerHTML='<span class="aide">Gardé dans « Nos documents ».</span>';dire('Gardé dans vos documents.')}
+    else if(d.suppr){const u=d.suppr+'/etat',ici=location.hash;await api('PUT',u,{supprime:true});await recharger();aller(d.suppr.startsWith('source')?'sites':'accueil');dire('Mis à la corbeille.',async()=>{await api('PUT',u,{supprime:false});await recharger();location.hash===ici?montrer():location.hash=ici})}
+    else if(d.rec){await api('PUT',d.rec+'/etat',{supprime:false});await recharger();await montrer();dire('Récupéré.')}
+    else if('sortir'in d){await api('POST','sortir');porte()}}catch(x){dire(x.message)}});
+
+(async()=>{try{const s=await(await fetch('/api/service')).json();
+  if(!s.base||!s.code){V.innerHTML=`<h1>Il reste un réglage à faire</h1><ul>${s.base?'':'<li>Relier une base de données Postgres (Neon) au projet Vercel.</li>'}${s.code?'':'<li>Ajouter la variable <b>ATELIER_CODE</b>, avec au moins 8 caractères.</li>'}</ul><p>Relance ensuite un déploiement, puis recharge cette page.</p>`;return}
+  if(!s.dedans)return porte();await montrer();releverSiVieux()}catch{V.innerHTML='<p class="erreur">L’Atelier ne répond pas. Vérifie ta connexion, puis recharge la page.</p>'}})();
+}</script></body></html>

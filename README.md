@@ -22,6 +22,26 @@ La documentation de l'API est sur http://localhost:8000/docs.
 La page est publique. Les étoiles et les notes restent dans le navigateur de chaque visiteur.
 Pour ajouter un document, compléter `donnees/documents.json` ; pour un flux, `app/sources.json`.
 
+## L'Atelier (espace privé à deux)
+
+`atelier/` est une seconde application, protégée par un code commun, pour travailler à plusieurs :
+discussion avec l'IA, rapports, rédaction, rangement des articles, ajout d'articles et de sites.
+Elle reprend l'archive publique et garde le reste (documents, discussions, étiquettes) dans sa base.
+
+En local : `ATELIER_CODE=au-moins-8-caracteres uvicorn atelier.serveur:app`
+
+Sur Vercel, le projet a besoin de :
+
+| Élément | Où |
+|---|---|
+| Base Postgres (Neon) | Storage > Create Database ; ajoute `DATABASE_URL` toute seule |
+| `ATELIER_CODE` | Settings > Environment Variables, 8 caractères ou plus |
+| Crédit IA | AI Gateway ; l'accès se fait par le jeton du projet, sans clé à copier |
+
+Réglages facultatifs : `ATELIER_PLAFOND_DOLLARS` (20), `ATELIER_MODELE`, `ATELIER_MODELE_RANGEMENT`.
+Le plafond mensuel est calculé par l'application ; le crédit prépayé de Vercel reste la vraie limite.
+Changer `ATELIER_CODE` puis redéployer déconnecte tout le monde.
+
 ## Comment l'organisation fonctionne
 
 1. **Classement** (`app/classement.py`) : chaque article reçoit un axe et un thème selon les mots de
