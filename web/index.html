@@ -40,6 +40,8 @@ nav [aria-current=page]{color:var(--ink);border-color:var(--lien)}
 .filtres{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;padding-top:18px}
 .filtres label{font-size:14px;color:var(--mute)}.filtres label>*{display:block;margin-top:3px;color:var(--ink)}
 @media(max-width:640px){.filtres{grid-template-columns:repeat(2,minmax(0,1fr))}.filtres label:first-child{grid-column:1/-1}}
+#genres{display:grid;grid-template-columns:repeat(3,auto);max-width:460px;margin-top:18px;border:1px solid var(--lien);border-radius:6px;overflow:hidden}
+#genres button{white-space:nowrap;font-weight:500;color:var(--lien);padding:4px}#genres button+button{border-left:1px solid var(--lien)}#genres button:focus-visible{outline-offset:-3px}#genres [aria-pressed=true]{background:var(--lagon);color:#fff}
 #puces{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}
 #puces button{border:1px solid var(--line);border-radius:6px;padding:4px 12px;font-size:15px}
 @media(max-width:640px){#puces{flex-wrap:nowrap;overflow-x:auto;margin-right:-16px;padding:14px 16px 4px 0}#puces button{flex:none}#grille .j{line-height:1.2;word-spacing:100vw}}
@@ -63,7 +65,7 @@ form{display:grid;gap:10px;max-width:560px}form label{font-size:14px;color:var(-
 footer{border-top:1px solid var(--line);padding-block:18px 40px;color:var(--mute);font-size:14px}
 </style>
 <nav aria-label="Vues"><div class="w" id="vues"></div></nav>
-<div class="w"><div class="filtres" id="filtres">
+<div class="w"><div id="genres" role="group" aria-label="Type de contenu"></div><div class="filtres" id="filtres">
 <label>Rechercher<input id="q" type="search" placeholder="eau, logement, Comores…" autocomplete="off"></label>
 <label>Période<select id="jours"><option value="3">3 jours</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="365">1 an</option><option value="0" selected>Tout</option></select></label>
 <label>Source<select id="source"></select></label></div>
@@ -80,7 +82,8 @@ const lire=()=>{try{return JSON.parse(localStorage.getItem(CLE))||{}}catch{retur
 const garder=o=>{try{localStorage.setItem(CLE,JSON.stringify({...lire(),...o}))}catch{}};
 const VUES={themes:'Thèmes',chronologie:'Chronologie',selection:'Ma sélection',trier:'À trier',sources:'Sources'};
 let D={articles:[],sources:[],taxonomie:{}},tousOuverts=new Set(),ouverts=new Set(),minuterie;
-const f={vue:'themes',axe:'',theme:'',jour:'',source:'',jours:0,q:''};
+const GENRES={presse:'Presse',recherche:'Recherche','':'Tout'};
+const f={vue:'themes',genre:'presse',axe:'',theme:'',jour:'',source:'',jours:0,q:''};
 const api=async(m,u,c)=>{const r=await fetch(u,{method:m,headers:c?{'Content-Type':'application/json'}:{},body:c&&JSON.stringify(c)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Vérifie les champs saisis.');return j};
 const dire=t=>{$('mot').textContent=t;$('mot').hidden=false;clearTimeout(minuterie);minuterie=setTimeout(()=>$('mot').hidden=true,4000)};
@@ -88,6 +91,9 @@ const cleJour=d=>{const x=new Date(d);return`${x.getFullYear()}-${String(x.getMo
 const depuisCle=k=>{const[a,m,j]=k.split('-');return new Date(a,m-1,j)};
 const dateLongue=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'sans date';
 const ref=()=>DEMO?new Date(DEMO.releve):new Date();
+// Tout ce qui n'est ni publication, ni statistique, ni ajout manuel est traité comme de la presse.
+const genreS=id=>['Recherche','Statistique publique','Ma bibliothèque'].includes(D.sources.find(s=>s.id===id)?.famille)?'recherche':'presse';
+const parGenre=()=>['themes','chronologie'].includes(f.vue);
 const nomS=id=>D.sources.find(s=>s.id===id)?.nom||id;
 const nomT=a=>D.taxonomie[a.axe]?.themes[a.theme]?.nom||'À trier';
 const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
@@ -95,16 +101,17 @@ const pl=(n,m)=>`${n} ${m}${n>1?'s':''}`;
 async function charger(){
   if(DEMO){D=DEMO;const m=lire().modifs||{};D.articles.forEach(a=>Object.assign(a,m[a.url]))}
   else D=await api('GET','/api/etat');
-  const s=$('source');s.innerHTML='<option value="">Toutes</option>'+D.sources.filter(x=>x.total).map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');
-  s.value=f.source;if(s.selectedIndex<0){s.value='';f.source=''}
   rendre()}
+function menuSources(){
+  const s=$('source');s.innerHTML='<option value="">Toutes</option>'+D.sources.filter(x=>x.total&&(!parGenre()||!f.genre||genreS(x.id)===f.genre)).map(x=>`<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join('');
+  s.value=f.source;if(s.selectedIndex<0){s.value='';f.source=''}}
 async function modifier(a,m){
   try{if(DEMO){const o=lire().modifs||{};o[a.url]={...o[a.url],...m};garder({modifs:o})}else await api('PATCH','/api/articles/'+a.id,m);
     Object.assign(a,m);return true}catch(e){dire('Non enregistré : '+e.message);return false}}
 
-function filtrer({sansAxe,sansJour,sansTheme}={}){
+function filtrer({sansAxe,sansJour,sansTheme,genre=parGenre()?f.genre:''}={}){
   const mots=plier(f.q).split(/\s+/).filter(Boolean),lim=f.jours?ref()-f.jours*864e5:0;
-  return D.articles.filter(a=>(!f.source||a.source===f.source)&&(!lim||!a.date||new Date(a.date)>=lim)
+  return D.articles.filter(a=>(!genre||genreS(a.source)===genre)&&(!f.source||a.source===f.source)&&(!lim||!a.date||new Date(a.date)>=lim)
     &&(sansAxe||!f.axe||a.axe===f.axe||(!f.theme&&a.secondaires.includes(f.axe)))
     &&(sansAxe||sansTheme||!f.theme||a.theme===f.theme)&&(sansJour||!f.jour||(a.date&&cleJour(a.date)===f.jour))
     &&(!mots.length||(t=>mots.every(m=>t.includes(m)))(plier([a.titre,a.resume,a.categories,a.auteurs,a.note,nomT(a),nomS(a.source)].join(' ')))))}
@@ -138,15 +145,19 @@ ${a.note&&ctx==='sel'?`<p class="aussi">${esc(a.note)}</p>`:''}
 <label>Thème<select id="t${a.id}" data-classer><option value="" ${a.axe?'':'selected'} disabled>Choisir un thème</option>${choix}</select></label>
 <label>Note de lecture<textarea id="n${a.id}" data-note rows="3">${esc(a.note)}</textarea></label></div></details></article>`}
 const blocs=(l,ctx)=>`<div class="duo">${dossiers(l).map(g=>carte(g,ctx)).join('')}</div>`;
+// Une recherche vide d'un côté signale ce qui existe de l'autre.
+function aucun(){if(!D.articles.length)return rien('La base est vide. Touche « Relever les flux » pour la remplir.');
+  const g=f.genre==='presse'?'recherche':'presse',n=f.genre&&!f.source?filtrer({genre:g}).length:0;
+  return rien('Aucun article ne correspond à ces filtres.'+(n?` <button class="lien" data-genre="${g}">Voir ${pl(n,'résultat')} dans ${GENRES[g]}</button>`:''))}
 const rien=t=>`<p class="vide">${t}</p>`;
 
 const RENDU={
  themes(){const l=filtrer().filter(a=>a.axe),m=new Map;l.forEach(a=>{const k=a.axe+'|'+a.theme;m.has(k)?m.get(k).push(a):m.set(k,[a])});
-  if(!l.length)return rien(D.articles.length?'Aucun article ne correspond à ces filtres.':'La base est vide. Touche « Relever les flux » pour la remplir.');
+  if(!l.length)return aucun();
   return[...m].sort((a,b)=>b[1].length-a[1].length).map(([k,v])=>{const[x,t]=k.split('|'),g=dossiers(v),tout=tousOuverts.has(k)||m.size===1;
    return`<section><h2>${esc(D.taxonomie[x].themes[t]?.nom||t)} <small>${esc(D.taxonomie[x].nom)}, ${pl(v.length,'article')}</small></h2><div class="duo">${g.slice(0,tout?999:4).map(y=>carte(y,'theme')).join('')}</div>${!tout&&g.length>4?`<button class="lien" data-plus="${esc(k)}">Voir les ${g.length-4} autres</button>`:''}</section>`}).join('')},
  chronologie(){const m=new Map;filtrer().forEach(a=>{const k=a.date?cleJour(a.date):'';m.has(k)?m.get(k).push(a):m.set(k,[a])});
-  return[...m].map(([k,v])=>`<section><h2>${k?depuisCle(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sans date'} <small>${pl(v.length,'article')}</small></h2>${blocs(v)}</section>`).join('')||rien('Aucun article ne correspond à ces filtres.')},
+  return[...m].map(([k,v])=>`<section><h2>${k?depuisCle(k).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Sans date'} <small>${pl(v.length,'article')}</small></h2>${blocs(v)}</section>`).join('')||aucun()},
  selection(){const l=filtrer().filter(a=>a.favori);if(!l.length)return rien('Rien ici pour l’instant. Touche l’étoile d’un article pour le garder, l’annoter et citer sa source.');
   return`<div class="barre"><button data-copie="bib">Copier en BibTeX</button><button data-copie="md">Copier en Markdown</button></div><section><h2>${pl(l.length,'référence')}</h2><div class="duo">${l.map(a=>carte([a],'sel')).join('')}</div></section>`},
  trier(){const l=filtrer({sansAxe:1}).filter(a=>!a.axe||(!a.corrige&&a.confiance<.5));
@@ -162,7 +173,8 @@ function rendre(){
   $('etat').textContent=DEMO&&!SITE?`Instantané du 24 décembre 2026 : ${pl(D.articles.length,'document')}`:`${pl(D.articles.length,'document')}${der?', relevé '+new Date(der).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`;
   $('vues').innerHTML=Object.entries(VUES).map(([k,n])=>{const c=k==='selection'?D.articles.filter(a=>a.favori).length:k==='trier'?D.articles.filter(a=>!a.axe||(!a.corrige&&a.confiance<.5)).length:0;return`<button data-vue="${k}" ${f.vue===k?'aria-current="page"':''}>${n}${c?' '+c:''}</button>`}).join('');
   $('filtres').hidden=f.vue==='sources';$('puces').hidden=['sources','trier'].includes(f.vue);
-  grille();puces();$('vue').innerHTML=RENDU[f.vue]()}
+  $('genres').hidden=!parGenre();$('genres').innerHTML=Object.entries(GENRES).map(([k,n])=>`<button data-genre="${k}" aria-pressed="${f.genre===k}">${n} ${D.articles.filter(a=>!k||genreS(a.source)===k).length}</button>`).join('');
+  menuSources();grille();puces();$('vue').innerHTML=RENDU[f.vue]()}
 
 const tex=s=>String(s).replace(/[\\{}]/g,'').replace(/([&%$#_])/g,'\\$1');
 function references(genre){const l=filtrer().filter(a=>a.favori),auj=cleJour(new Date);
@@ -173,6 +185,7 @@ const aller=v=>{f.vue=v;history.replaceState(null,'','#'+v);rendre()};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
   if(d.vue)return aller(d.vue);
+  if('genre'in d){Object.assign(f,{genre:d.genre,axe:'',theme:'',jour:''});return rendre()}
   if('raz'in d){Object.assign(f,{axe:'',theme:'',jour:'',source:'',jours:0,q:''});$('q').value='';$('jours').value='0';$('source').value='';return rendre()}
   if(d.axe){if(d.theme){const on=f.theme===d.theme;f.theme=on?'':d.theme;f.axe=on?(f.jour?f.axe:''):d.axe}
     else{const j=d.jour||'',on=f.axe===d.axe&&f.jour===j;f.axe=on?'':d.axe;f.jour=on?'':j;f.theme=''}
