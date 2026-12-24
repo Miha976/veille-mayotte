@@ -72,7 +72,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 40px;color:var(--mute
 <footer><div class="w" id="pied"></div></footer>
 <p id="mot" role="status" hidden></p>
 <script>{
-const $=i=>document.getElementById(i),DEMO=window.DEMO,CLE='veille-mayotte';
+const $=i=>document.getElementById(i),DEMO=window.DEMO,SITE=DEMO?.mode==='site',CLE='veille-mayotte';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const plier=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/’/g,"'").toLowerCase();
 const lien=u=>/^https?:\/\//i.test(u)?u:'#';
@@ -153,13 +153,13 @@ const RENDU={
   return l.length?`<section><h2>À vérifier <small>${pl(l.length,'article')} sans thème reconnu ou à cheval sur plusieurs axes</small></h2>${`<div class="duo">${l.map(a=>carte([a])).join('')}</div>`}</section>`:rien('Tout est classé.')},
  sources(){const cs=D.sources.map(s=>`<div class="src"><div><strong>${esc(s.nom)}</strong><p>${esc(s.famille)}, ${pl(s.total,'document')}${s.releve?`, relevé le ${new Date(s.releve).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}`:''}</p><p>${esc(s.note)}</p>${s.erreur?`<p class="err">${esc(s.erreur)}</p>`:''}</div>
 ${s.type==='manuel'?'':DEMO?`<span class="meta">${s.actif?'Active':'Inactive'}</span>`:`<button class="lien" data-src="${esc(s.id)}" data-actif="${s.actif?0:1}">${s.actif?'Désactiver':'Activer'}</button>`}</div>`).join('');
-  return`<section><h2>Sources</h2>${cs}</section>`+(DEMO?rien('Ajouter une source ou un document demande la version installée.'):
+  return`<section><h2>Sources</h2>${cs}</section>`+(DEMO?rien(SITE?'Pour ajouter une source ou un document, modifie app/sources.json ou donnees/documents.json dans le dépôt GitHub.':'Ajouter une source ou un document demande la version installée.'):
 `<div class="duo"><section><h2>Ajouter un flux</h2><form id="fs"><label>Nom<input id="sn" required minlength="2"></label><label>Adresse du flux RSS ou Atom<input id="su" type="url" required></label><label>Portée<select id="sl"><option value="0">Généraliste : garder ce qui cite Mayotte</option><option value="1">Locale : tout garder</option></select></label><button>Ajouter le flux</button></form></section>
 <section><h2>Ajouter un document</h2><form id="fd"><label>Titre<input id="dt" required minlength="3"></label><label>Adresse<input id="du" type="url" required></label><label>Date<input id="dd" type="date"></label><label>Résumé<textarea id="dr" rows="3"></textarea></label><button>Ajouter le document</button></form></section></div><div class="barre"><a href="/api/export.csv">Télécharger toute la base (CSV)</a><button data-reclasser>Réappliquer la taxonomie</button></div>`)}};
 
 function rendre(){
   const der=D.sources.map(s=>s.releve).filter(Boolean).sort().pop();
-  $('etat').textContent=DEMO?`Instantané du 24 décembre 2026 : ${pl(D.articles.length,'document')}`:`${pl(D.articles.length,'document')}${der?', relevé '+new Date(der).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`;
+  $('etat').textContent=DEMO&&!SITE?`Instantané du 24 décembre 2026 : ${pl(D.articles.length,'document')}`:`${pl(D.articles.length,'document')}${der?', relevé '+new Date(der).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):''}`;
   $('vues').innerHTML=Object.entries(VUES).map(([k,n])=>{const c=k==='selection'?D.articles.filter(a=>a.favori).length:k==='trier'?D.articles.filter(a=>!a.axe||(!a.corrige&&a.confiance<.5)).length:0;return`<button data-vue="${k}" ${f.vue===k?'aria-current="page"':''}>${n}${c?' '+c:''}</button>`}).join('');
   $('filtres').hidden=f.vue==='sources';$('puces').hidden=['sources','trier'].includes(f.vue);
   grille();puces();$('vue').innerHTML=RENDU[f.vue]()}
@@ -199,6 +199,6 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VUES[v]&&v!
 let large=innerWidth<640;addEventListener('resize',()=>{if(large!==innerWidth<640){large=!large;grille()}});
 if(VUES[location.hash.slice(1)])f.vue=location.hash.slice(1);
 $('relever').hidden=!!DEMO;
-$('pied').textContent=DEMO?'Titres, dates et liens viennent des flux publics de chaque média. Les résumés ont été réécrits par Claude. Étoiles et notes restent dans ce navigateur.':'Classement automatique par mots-clés, modifiable dans app/taxonomie.json.';
+$('pied').textContent=SITE?'Titres, extraits et liens viennent des flux publics de chaque source, à qui les articles appartiennent. Page mise à jour automatiquement. Étoiles et notes restent dans ce navigateur.':DEMO?'Titres, dates et liens viennent des flux publics de chaque média. Les résumés ont été réécrits par Claude. Étoiles et notes restent dans ce navigateur.':'Classement automatique par mots-clés, modifiable dans app/taxonomie.json.';
 charger().catch(x=>{$('etat').textContent='Serveur injoignable : '+x.message});
 }</script></body></html>

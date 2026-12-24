@@ -1,0 +1,65 @@
+[
+ {
+  "source": "insee",
+  "url": "https://www.insee.fr/fr/information/9132242",
+  "titre": "Coup de frein en 2024 pour l'économie de Mayotte, avec une croissance du PIB de 5,8 %",
+  "resume": "Communiqué lié à l'Insee Flash Mayotte n° 218.",
+  "categories": "",
+  "auteurs": "",
+  "date": "2026-11-12T00:00:00+00:00"
+ },
+ {
+  "source": "insee",
+  "url": "https://www.insee.fr/fr/statistiques/9050780",
+  "titre": "Insee Flash Mayotte n° 215 : emploi et chômage en 2025",
+  "resume": "Taux de chômage de 25 % ; 68 300 personnes sans emploi souhaiteraient travailler.",
+  "categories": "",
+  "auteurs": "",
+  "date": "2026-09-11T00:00:00+00:00"
+ },
+ {
+  "source": "insee",
+  "url": "https://www.insee.fr/fr/statistiques/9007686",
+  "titre": "Des conditions de logement toujours précaires à Mayotte, malgré quelques améliorations",
+  "resume": "Insee Analyses Mayotte n° 42, enquête Logement 2023-2024.",
+  "categories": "",
+  "auteurs": "",
+  "date": "2026-06-18T00:00:00+00:00"
+ },
+ {
+  "source": "insee",
+  "url": "https://www.insee.fr/fr/information/9022279",
+  "titre": "Au 1er janvier 2026 la population à Mayotte est de 323 153 habitants",
+  "resume": "Résultat du recensement exhaustif.",
+  "categories": "",
+  "auteurs": "",
+  "date": null
+ },
+ {
+  "source": "insee",
+  "url": "https://www.insee.fr/fr/statistiques/4632225",
+  "titre": "L'essentiel sur… Mayotte",
+  "resume": "Portrait statistique : démographie, emploi, éducation, niveau de vie et pauvreté.",
+  "categories": "",
+  "auteurs": "",
+  "date": null
+ },
+ {
+  "source": "manuel",
+  "url": "https://oskar-bordeaux.fr/handle/20.500.12278/204465",
+  "titre": "Mayotte : comprendre le piège identitaire et la montée en puissance du Rassemblement national",
+  "resume": "Article paru dans The Conversation France, archivé par l'université de Bordeaux.",
+  "categories": "Rassemblement national, pauvreté, immigration",
+  "auteurs": "",
+  "date": "2025-01-05T00:00:00+00:00"
+ },
+ {
+  "source": "manuel",
+  "url": "https://hal.univ-brest.fr/hal-02020520",
+  "titre": "La Médiatisation de ‘Mayotte française’",
+  "resume": "Christophe Cosker, communication au colloque Mouvements culturels et supports médiatiques océan Indien.",
+  "categories": "",
+  "auteurs": "",
+  "date": "2018-10-01T00:00:00+00:00"
+ }
+]

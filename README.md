@@ -13,6 +13,15 @@ FastAPI, SQLite et une page HTML sans étape de build.
 Ouvrir http://localhost:8000. Le premier relevé part au démarrage, puis toutes les heures.
 La documentation de l'API est sur http://localhost:8000/docs.
 
+## Version en ligne (GitHub Pages)
+
+`.github/workflows/pages.yml` relève les flux toutes les 3 heures, enregistre l'historique dans
+`donnees/archive.json` et publie une page statique. À faire une fois : Settings > Pages > Source :
+**GitHub Actions**, puis Actions > Publier la veille > Run workflow.
+
+La page est publique. Les étoiles et les notes restent dans le navigateur de chaque visiteur.
+Pour ajouter un document, compléter `donnees/documents.json` ; pour un flux, `app/sources.json`.
+
 ## Comment l'organisation fonctionne
 
 1. **Classement** (`app/classement.py`) : chaque article reçoit un axe et un thème selon les mots de

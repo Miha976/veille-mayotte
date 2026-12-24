@@ -91,3 +91,21 @@ def test_sources_et_page(client):
     assert client.patch("/api/sources/gnews", json={"actif": True}).status_code == 200
     assert "Veille Mayotte" in client.get("/").text
     assert client.get("/", headers={"host": "pirate.example"}).status_code == 400
+
+
+def test_page_statique(tmp_path, monkeypatch):
+    from app import statique
+    monkeypatch.setattr(base, "CHEMIN", base.CHEMIN)
+    monkeypatch.setattr(statique, "ARCHIVE", tmp_path / "d" / "archive.json")
+    def go(ok):
+        def rep(req):
+            if ok and req.url.host == "www.linfokwezi.fr":
+                return httpx.Response(200, content=rss(("Eau &lt;/script&gt;&lt;script&gt;", "https://k.fr/1", "")))
+            return httpx.Response(503)
+        return statique.generer(httpx.AsyncClient(transport=httpx.MockTransport(rep)), tmp_path / "s.html")
+    assert go(True)["nouveaux"] == 1
+    avant = statique.ARCHIVE.read_text()
+    assert "k.fr/1" in avant and "insee.fr" not in avant
+    b = go(False)  # toutes les sources en panne : l'historique est conservé
+    assert b["total"] == 8 and len(b["erreurs"]) == 4 and statique.ARCHIVE.read_text() == avant
+    assert (tmp_path / "s.html").read_text().count("</script>") == 2

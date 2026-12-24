@@ -1,0 +1,51 @@
+name: Publier la veille
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # toutes les 3 heures (UTC)
+  push:
+    branches: [main]
+    paths-ignore: ["donnees/archive.json"]
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  generer:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # pour enregistrer donnees/archive.json
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - run: python -m app.statique
+      - name: Enregistrer l'historique
+        run: |
+          git add donnees/archive.json
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Relevé des flux"
+          git pull --rebase origin main
+          git push
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  publier:
+    needs: generer
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publication.outputs.page_url }}
+    steps:
+      - id: publication
+        uses: actions/deploy-pages@v5
