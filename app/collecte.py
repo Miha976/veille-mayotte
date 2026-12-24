@@ -50,6 +50,41 @@ def lire_hal(donnees: dict) -> list[dict]:
     return sortie
 
 
+LOCAL = r"mayotte|mahorais|maore|kibushi"
+HAL = "https://api.archives-ouvertes.fr/search/"
+HAL_PAGE, HAL_MAXI = 500, 6000
+
+
+async def hal_complet(client: httpx.AsyncClient | None = None, pause: float = 1) -> tuple[list[dict], int]:
+    """Toutes les publications HAL dont le titre parle de Mayotte, sans limite de date.
+
+    Lu page par page, avec une pause entre deux demandes. Lève une erreur si une page manque :
+    mieux vaut garder l'ancienne archive qu'en écrire une incomplète.
+    """
+    propre = client or httpx.AsyncClient(headers=ENTETES, timeout=40, follow_redirects=True)
+    vus, debut, total = {}, 0, None
+    try:
+        while total is None or debut < min(total, HAL_MAXI):
+            if debut:
+                await asyncio.sleep(pause)
+            r = await propre.get(HAL, params={"q": "title_t:(Mayotte OR mahorais OR mahoraise OR shimaore OR kibushi)", "sort": "docid asc",
+                                              "rows": HAL_PAGE, "start": debut, "wt": "json",
+                                              "fl": "title_s,uri_s,abstract_s,producedDate_s,authFullName_s"})
+            r.raise_for_status()
+            d = r.json()
+            total = d["response"]["numFound"]
+            if not d["response"]["docs"] and debut < total:
+                raise ValueError("HAL a renvoyé une page vide")
+            for a in lire_hal(d):
+                if re.search(LOCAL, plier(a["titre"] + " " + a["resume"])):
+                    vus[a["url"]] = a
+            debut += HAL_PAGE
+    finally:
+        if client is None:
+            await propre.aclose()
+    return list(vus.values()), total
+
+
 async def _relever(client: httpx.AsyncClient, s: dict) -> dict:
     entetes = {}
     if s["etag"]:
@@ -65,7 +100,7 @@ async def _relever(client: httpx.AsyncClient, s: dict) -> dict:
             raise ValueError("Flux trop volumineux")
         articles = lire_hal(r.json()) if s["type"] == "hal" else lire_flux(r.content)
         if not s["local"]:  # source généraliste : on ne garde que ce qui parle de Mayotte
-            articles = [a for a in articles if re.search(r"mayotte|mahorais|maore", plier(a["titre"] + " " + a["resume"]))]
+            articles = [a for a in articles if re.search(LOCAL, plier(a["titre"] + " " + a["resume"]))]
         return {"s": s, "articles": articles, "etag": r.headers.get("etag"), "modifie": r.headers.get("last-modified")}
     except httpx.HTTPStatusError as e:
         return {"s": s, "erreur": f"Le site répond {e.response.status_code}"}

@@ -115,8 +115,11 @@ prive = [Depends(entree)]
 
 # ---- Lecture ----
 @app.get("/api/tout", dependencies=prive)
-def tout():
-    return {"articles": corpus.tous(), "themes": {t: {"axe": corpus.TAXONOMIE[a]["nom"], "nom": n} for t, (a, n) in corpus.THEMES.items()},
+def tout(connu: str = ""):
+    articles = corpus.tous()
+    empreinte = hashlib.sha256(json.dumps(articles).encode()).hexdigest()[:16]
+    # Le navigateur a déjà cette liste : inutile de la renvoyer à chaque geste.
+    return {"empreinte": empreinte, "articles": None if connu == empreinte else articles, "themes": {t: {"axe": corpus.TAXONOMIE[a]["nom"], "nom": n} for t, (a, n) in corpus.THEMES.items()},
             "documents": [{k: d.get(k) for k in ("id", "maj", "titre", "auteur", "sorte")} for d in stockage.lister("document")],
             "discussions": stockage.lister("discussion"), "sources": stockage.lister("source"), "suivis": [s["nom"] for s in corpus.sources_de_base()],
             "releve": {k: v for k, v in (stockage.lire("etat", "releve") or {}).items() if k in ("quand", "erreurs")},

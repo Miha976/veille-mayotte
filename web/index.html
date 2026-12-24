@@ -130,7 +130,7 @@ function filtrer({theme=f.theme,genre=parGenre()?f.genre:''}={}){
   const mots=plier(f.q).split(/\s+/).filter(Boolean),[du,au]=bornes();
   return D.articles.filter(a=>(!genre||genreS(a.source)===genre)&&(!f.source||a.source===f.source)&&dansTheme(a,theme)
     &&(!(du||au)||(a.date&&(!du||cleJour(a.date)>=du)&&(!au||cleJour(a.date)<=au)))
-    &&(!mots.length||(t=>mots.every(m=>t.includes(m)))(plier([a.titre,a.resume,a.categories,a.auteurs,a.note,nomT(a),nomS(a.source)].join(' ')))))}
+    &&(!mots.length||(t=>mots.every(m=>t.includes(m)))((a._t??=plier([a.titre,a.resume,a.categories,a.auteurs,nomS(a.source)].join(' ')))+' '+plier(a.note+' '+nomT(a)))))}
 // Même événement couvert plusieurs fois : une seule entrée, les autres médias dessous.
 function dossiers(l){const m=new Map;for(const a of l){const k=a.dossier!=null&&a.date?'d'+a.dossier:'a'+a.id;m.has(k)?m.get(k).push(a):m.set(k,[a])}return[...m.values()]}
 

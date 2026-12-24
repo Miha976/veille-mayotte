@@ -97,17 +97,19 @@ def test_page_statique(tmp_path, monkeypatch):
     from app import statique
     monkeypatch.setattr(base, "CHEMIN", base.CHEMIN)
     monkeypatch.setattr(statique, "ARCHIVE", tmp_path / "d" / "archive.json")
+    monkeypatch.setattr(statique, "SUIVI_HAL", tmp_path / "d" / "hal.json")
+    hal = lambda: httpx.AsyncClient(transport=httpx.MockTransport(lambda q: httpx.Response(503)))
     def go(ok):
         def rep(req):
             if ok and req.url.host == "www.linfokwezi.fr":
                 return httpx.Response(200, content=rss(("Eau &lt;/script&gt;&lt;script&gt;", "https://k.fr/1", "")))
             return httpx.Response(503)
-        return statique.generer(httpx.AsyncClient(transport=httpx.MockTransport(rep)), tmp_path / "s.html")
+        return statique.generer(httpx.AsyncClient(transport=httpx.MockTransport(rep)), tmp_path / "s.html", hal)
     assert go(True)["nouveaux"] == 1
     avant = statique.ARCHIVE.read_text()
     assert "k.fr/1" in avant and "insee.fr" not in avant
     b = go(False)  # toutes les sources en panne : l'historique est conservé
-    assert b["total"] == 8 and len(b["erreurs"]) == 4 and statique.ARCHIVE.read_text() == avant
+    assert b["total"] == 8 and len(b["erreurs"]) == 5 and statique.ARCHIVE.read_text() == avant
     assert (tmp_path / "s.html").read_text().count("</script>") == 2
 
 
@@ -121,3 +123,25 @@ def test_rapports_coherents():
         assert all(1 <= c["s"] <= n for c in r["chiffres"])  # chaque chiffre a sa source
         assert all(s["u"].startswith("https://") for s in r["sources"])
         assert all(s["effort"] in (1, 2, 3) and s["effet"] in (1, 2, 3) for s in r["solutions"])
+
+
+def test_historique_hal(tmp_path, monkeypatch):
+    from app import statique
+    monkeypatch.setattr(statique, "SUIVI_HAL", tmp_path / "hal.json")
+    demandes = []
+
+    def hal(n, coupe=None):
+        def rep(q):
+            d = int(q.url.params["start"])
+            demandes.append(d)
+            if d == coupe:
+                return httpx.Response(500)
+            return httpx.Response(200, json={"response": {"numFound": n, "docs": [
+                {"title_s": [f"Mayotte {i}" if i else "Titre sans rapport"], "uri_s": f"https://hal.science/{i}", "producedDate_s": "1998"} for i in range(d, min(n, d + 500))]}})
+        return lambda: httpx.AsyncClient(transport=httpx.MockTransport(rep))
+    e, souci = statique.etudes_completes(hal(1200, coupe=500))
+    assert e == [] and souci and not statique.SUIVI_HAL.exists()  # une page manque : rien n'est gardé
+    demandes.clear()
+    e, souci = statique.etudes_completes(hal(1200))
+    assert souci is None and len(e) == 1199 and demandes == [0, 500, 1000] and e[0]["date"].startswith("1998")
+    assert statique.etudes_completes(hal(1200)) == ([], None)  # pas de relecture avant une semaine

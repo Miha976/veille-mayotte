@@ -14,6 +14,7 @@ from . import stockage
 RACINE = Path(__file__).parent.parent
 DEPOT = "https://raw.githubusercontent.com/Miha976/veille-mayotte/main/donnees/"
 THEMES = {t: (axe, v["nom"]) for axe, a in TAXONOMIE.items() for t, v in a["themes"].items()}
+_classes: dict[str, dict] = {}
 _cache = {"quand": 0.0, "articles": []}
 
 
@@ -52,7 +53,7 @@ def publics() -> list[dict]:
         for a in lots:
             if a["url"] not in vus:
                 vus.add(a["url"])
-                k = classer(a["titre"], a["resume"], a["categories"])
+                k = _classes.get(a["url"]) or _classes.setdefault(a["url"], classer(a["titre"], a["resume"], a["categories"]))
                 propres.append({"id": cle(a["url"]), "url": a["url"], "titre": a["titre"], "resume": a["resume"], "date": a["date"],
                                 "source": sources.get(a["source"], a["source"]), "theme": k["theme"], "sur": k["confiance"] >= .5})
         _cache.update(quand=time.time(), articles=propres)
@@ -83,6 +84,10 @@ def preparer(a: dict, source: str, auteur: str = "", ajoute: bool = True) -> dic
 _VIDES = set("les des une est sur par aux que qui son ses pour dans avec mayotte comment pourquoi quoi quel quelle quelles quels sont etre faire peut peux veux fait plus moins ile habitants solution solutions numerique".split())
 
 
+def est_etude(a: dict) -> bool:
+    return bool(re.match(r"HAL|Insee|Ajouts manuels", a["source"] or ""))
+
+
 def dossier(question: str, theme: str | None = None, limite: int = 18) -> str:
     """Rassemble ce que l'IA doit lire : analyses rédigées et articles les plus proches."""
     themes = [theme] if theme else [t for t in {classer(question)["theme"]} if t]
@@ -103,7 +108,13 @@ def dossier(question: str, theme: str | None = None, limite: int = 18) -> str:
                          + "\n".join(f"- {c['v']} {c['t']} [{src[c['s'] - 1]['t']}]({src[c['s'] - 1]['u']})" for c in r["chiffres"])
                          + "\nPistes déjà proposées : " + " ; ".join(f"{s['nom']} ({s['principe']})" for s in r["solutions"])
                          + f"\nLimite : {r['limite']}")
-    if notes:
+    # Presse et études à parts égales ; si l'une manque, l'autre prend la place.
+    etudes = [n for n in notes if est_etude(n[2])]
+    presse = [n for n in notes if not est_etude(n[2])]
+    moitie = limite // 2
+    ne = min(len(etudes), max(moitie, limite - len(presse)))
+    choix = presse[:limite - ne] + etudes[:ne]
+    if choix:
         bouts.append("ARTICLES ET ÉTUDES :\n" + "\n".join(
-            f"- [{a['titre']}]({a['url']}), {a['source']}, {(a['date'] or 'sans date')[:10]}. {(a['resume'] or '')[:300]}" for _, _, a in notes[:limite]))
+            f"- [{a['titre']}]({a['url']}), {a['source']}, {(a['date'] or 'sans date')[:10]}. {(a['resume'] or '')[:300]}" for _, _, a in choix))
     return "\n\n".join(bouts) or "(Le site n'a aucun document sur ce sujet.)"

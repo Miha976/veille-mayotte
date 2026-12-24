@@ -13,9 +13,13 @@ import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import httpx
+
 RACINE = Path(__file__).parent.parent
 ARCHIVE = RACINE / "donnees" / "archive.json"
 DOCUMENTS = RACINE / "donnees" / "documents.json"
+SUIVI_HAL = RACINE / "donnees" / "hal.json"
+HAL_JOURS = 7
 CHAMPS = ("source", "url", "titre", "resume", "categories", "auteurs", "date")
 GARDER_JOURS = 365
 
@@ -33,7 +37,23 @@ def ecrire_page(donnees: dict, gabarit: Path, sortie: Path):
     sortie.write_text(page.replace(marque, f"<script>window.DEMO={js}</script>"), "utf-8")
 
 
-def generer(client=None, sortie: Path = RACINE / "site" / "index.html") -> dict:
+def etudes_completes(client=None) -> tuple[list[dict], str | None]:
+    """Relit tout HAL la première fois, puis une fois par semaine."""
+    from . import collecte
+    suivi = json.loads(SUIVI_HAL.read_text("utf-8")) if SUIVI_HAL.exists() else {}
+    maintenant = datetime.now(timezone.utc)
+    if suivi and maintenant - datetime.fromisoformat(suivi["complet_le"]) < timedelta(days=HAL_JOURS):
+        return [], None
+    try:
+        etudes, total = asyncio.run(collecte.hal_complet(client() if client else None, 0 if client else 1))
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
+        return [], f"Lecture complète impossible ({type(e).__name__}), nouvel essai au prochain relevé"
+    SUIVI_HAL.parent.mkdir(exist_ok=True)
+    SUIVI_HAL.write_text(json.dumps({"complet_le": maintenant.isoformat(timespec="seconds"), "trouvees": total, "gardees": len(etudes)}) + "\n", "utf-8")
+    return etudes, None
+
+
+def generer(client=None, sortie: Path = RACINE / "site" / "index.html", client_hal=None) -> dict:
     from . import base, collecte
     with tempfile.TemporaryDirectory() as tmp:
         base.CHEMIN = Path(tmp) / "statique.db"
@@ -44,9 +64,15 @@ def generer(client=None, sortie: Path = RACINE / "site" / "index.html") -> dict:
             for a in charger(DOCUMENTS) + charger(ARCHIVE):
                 if a["source"] in connues:
                     base.inserer(c, a["source"], a)
-        bilan = asyncio.run(collecte.relever_tout(client))
+        etudes, souci = etudes_completes(client_hal)
         with base.connexion() as c:
-            donnees = base.etat(c, limite=1500)
+            ajoutees = sum(base.inserer(c, "hal", a) for a in etudes)
+        bilan = asyncio.run(collecte.relever_tout(client))
+        bilan["nouveaux"] += ajoutees
+        if souci:
+            bilan["erreurs"]["HAL (historique)"] = souci
+        with base.connexion() as c:
+            donnees = base.etat(c, limite=8000)
             tout = base.lire(c, limite=100000)
         donnees["releve"], donnees["mode"] = base.maintenant(), "site"
     # Les publications scientifiques anciennes restent ; la presse est gardée un an.

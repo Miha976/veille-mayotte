@@ -5,7 +5,7 @@ on:
     - cron: "17 */3 * * *"   # toutes les 3 heures (UTC)
   push:
     branches: [main]
-    paths-ignore: ["donnees/archive.json"]
+    paths-ignore: ["donnees/archive.json", "donnees/hal.json"]
   workflow_dispatch:
 
 concurrency:
@@ -26,7 +26,7 @@ jobs:
       - run: python -m app.statique
       - name: Enregistrer l'historique
         run: |
-          git add donnees/archive.json
+          git add donnees/archive.json donnees/hal.json
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

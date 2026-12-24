@@ -175,3 +175,14 @@ def test_releve_automatique(dedans, monkeypatch):
     monkeypatch.setenv("CRON_SECRET", "secret-de-test")
     assert dedans.get("/api/programme").status_code == 401
     assert dedans.get("/api/programme", headers={"authorization": "Bearer secret-de-test"}).status_code == 200
+
+
+def test_liste_allegee_et_dossier_equilibre(dedans, monkeypatch):
+    t = dedans.get("/api/tout").json()
+    assert t["articles"] and dedans.get("/api/tout", params={"connu": t["empreinte"]}).json()["articles"] is None
+    dedans.put("/api/etiquettes/abc", json={"theme": "eau", "etiquettes": ["Sada"]})
+    assert dedans.get("/api/tout", params={"connu": t["empreinte"]}).json()["articles"]
+    art = lambda i, s: {"id": f"{s}{i}", "url": f"https://x.fr/{s}{i}", "titre": f"Eau potable {i}", "resume": "", "date": "2026-01-01", "source": s, "theme": "eau", "sur": True}
+    monkeypatch.setattr(corpus, "publics", lambda: [art(i, "HAL") for i in range(50)] + [art(i, "Kwezi") for i in range(3)])
+    d = corpus.dossier("eau potable", limite=18)
+    assert d.count("/Kwezi") == 3 and d.count("/HAL") == 15
